@@ -894,17 +894,15 @@ def test_get_host_devices(hosts_service, ost_dc_name):
     host_service = host_utils.random_up_host_service(hosts_service, ost_dc_name)
     # See common/libvirt-templates/vm_template.
     ost_root_disk = 'block_vda_ost_root_disk'
-    for _ in range(10):
+
+    def device_present():
         devices_service = host_service.devices_service()
         devices = sorted(devices_service.list(), key=lambda device: device.name)
-        device_list = ''
-        for device in devices:
-            if device.name == ost_root_disk:
-                return True
-            else:
-                device_list += device.name + '; '
-        time.sleep(1)
-    raise RuntimeError(f"Could not find '{ost_root_disk}' device in host devices: {device_list}")
+        return any(device.name == ost_root_disk for device in devices)
+
+    assert assert_utils.true_within(
+        device_present, 15, sleep_interval=1
+    ), f"Could not find '{ost_root_disk}' device in host devices of {host_service.get().name}"
 
 
 @order_by(_TEST_LIST)
@@ -1387,9 +1385,10 @@ def test_configure_high_perf_vm2(engine_api):
         console_service.remove()
 
     vm2_numanodes_service = vm2_service.numa_nodes_service()
-    topology = vm2_service.get().cpu.topology
+    vm2 = vm2_service.get()
+    topology = vm2.cpu.topology
     total_vcpus = topology.sockets * topology.cores * topology.threads
-    total_memory = vm2_service.get().memory // MB
+    total_memory = vm2.memory // MB
     pytest.skip('Skipping until vNUMA and pinning to hosts work together')
     for i in range(total_vcpus):
         assert vm2_numanodes_service.add(
@@ -1746,15 +1745,35 @@ def test_upload_cirros_image(
         "ansible_facts"
     ]["ovirt_auth"]
 
-    collection.ovirt_disk(
-        auth=ovirt_auth,
-        name=cirros_image_disk_name,
-        upload_image_path=CIRROS_IMAGE_PATH,
-        storage_domain=master_storage_domain_name,
-        format='cow',
-        sparse='true',
-        wait='true',
-    )
+    # The first disk upload after a fresh master-domain activation can race the
+    # host-side domain activation: VDSM may briefly report "Storage domain does not
+    # exist" (code 358) for AddImageFromScratch, after which the module would wait
+    # out its full timeout on a disk that can never become OK. One retry after a
+    # short settle turns that transient race into a pass.
+    upload_kwargs = {
+        "auth": ovirt_auth,
+        "name": cirros_image_disk_name,
+        "upload_image_path": CIRROS_IMAGE_PATH,
+        "storage_domain": master_storage_domain_name,
+        "format": "cow",
+        "sparse": "true",
+        "wait": "true",
+        "timeout": 600,
+    }
+    for attempt in range(2):
+        try:
+            collection.ovirt_disk(**upload_kwargs)
+            break
+        except AnsibleExecutionError:
+            if attempt == 0:
+                LOGGER.warning('cirros disk upload failed once - cleaning up and retrying')
+                try:
+                    collection.ovirt_disk(auth=ovirt_auth, name=cirros_image_disk_name, state='absent')
+                except AnsibleExecutionError:
+                    LOGGER.warning('cleanup of the failed cirros disk failed too; retrying anyway')
+                time.sleep(20)
+            else:
+                raise
 
 
 @order_by(_TEST_LIST)

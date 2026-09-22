@@ -60,13 +60,13 @@ def all_hosts_up(hosts_service, dc_name):
     not handle host flapping! See 'wait_for_flapping_host' below.
     """
 
-    up_hosts = _up_hosts(hosts_service, dc_name)
     all_hosts = _all_hosts(hosts_service, dc_name)
+    up_hosts = [host for host in all_hosts if host.status == types.HostStatus.UP]
 
     if len(up_hosts) == len(all_hosts):
         return True
 
-    if not _poke_nonop_hosts(hosts_service, dc_name):
+    if not _poke_nonop_hosts(hosts_service, dc_name, all_hosts=all_hosts):
         _detect_problematic_hosts(hosts_service, dc_name)
 
     return False
@@ -111,13 +111,13 @@ def _up_hosts(hosts_service, dc_name):
     return [host for host in _all_hosts(hosts_service, dc_name) if host.status == types.HostStatus.UP]
 
 
-def _poke_nonop_hosts(hosts_service, dc_name):
+def _poke_nonop_hosts(hosts_service, dc_name, all_hosts=None):
     # sometimes a host is fast enough to go up without master SD,
     # it then goes NonOperational with 5min autorecovery, let's poke it
     poked = False
-    nonop_hosts = [
-        host for host in _all_hosts(hosts_service, dc_name) if host.status == types.HostStatus.NON_OPERATIONAL
-    ]
+    if all_hosts is None:
+        all_hosts = _all_hosts(hosts_service, dc_name)
+    nonop_hosts = [host for host in all_hosts if host.status == types.HostStatus.NON_OPERATIONAL]
 
     for host in nonop_hosts:
         host_service = hosts_service.host_service(host.id)

@@ -15,6 +15,9 @@ def pytest_addoption(parser):
     parser.addoption('--custom-repo', action='append')
     parser.addoption('--skip-custom-repos-check', action='store_true')
     parser.addoption('--vdsm-coverage', action='store_true')
+    # Target engine build for upgrade tests. Unlike --custom-repo, not applied at deploy;
+    # the upgrade test applies it and runs engine-setup.
+    parser.addoption('--upgrade-repo', action='append')
 
 
 def pytest_collection_modifyitems(session, config, items):

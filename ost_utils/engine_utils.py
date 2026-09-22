@@ -18,16 +18,18 @@ def wait_for_event(engine, event_id, timeout=assert_utils.LONG_TIMEOUT):
     '''
     events = engine.events_service()
     last_event = int(events.list(max=2)[0].id)
+    if isinstance(event_id, int):
+        event_id = [event_id]
+
+    def all_wanted_events_seen():
+        # single fetch per poll iteration covering all wanted event codes
+        seen = {e.code for e in events.list(from_=last_event)}
+        return seen.issuperset(event_id)
+
     try:
         yield
     finally:
-        if isinstance(event_id, int):
-            event_id = [event_id]
-        for e_id in event_id:
-            assert assert_utils.true_within(
-                lambda e_id=e_id: any(e.code == e_id for e in events.list(from_=last_event)),
-                timeout,
-            )
+        assert assert_utils.true_within(all_wanted_events_seen, timeout, sleep_interval=1)
 
 
 def wait_for_event_or_expire(engine, event_id, timeout=assert_utils.LONG_TIMEOUT):

@@ -15,41 +15,44 @@ SHORT_TIMEOUT = 3 * 60
 LONG_TIMEOUT = 10 * 60
 
 
-def true_within_short(func, allowed_exceptions=None, error_message=None):
-    return equals_within_short(func, True, allowed_exceptions, error_message)
+def true_within_short(func, allowed_exceptions=None, error_message=None, sleep_interval=None):
+    return equals_within_short(func, True, allowed_exceptions, error_message, sleep_interval)
 
 
-def equals_within_short(func, expected_value, allowed_exceptions=None, error_message=None):
+def equals_within_short(func, expected_value, allowed_exceptions=None, error_message=None, sleep_interval=None):
     return EqualsWithin(
         func,
         expected_value,
         SHORT_TIMEOUT,
         allowed_exceptions,
         error_message,
+        sleep_interval,
     )
 
 
-def true_within_long(func, allowed_exceptions=None, error_message=None):
-    return equals_within_long(func, True, allowed_exceptions, error_message)
+def true_within_long(func, allowed_exceptions=None, error_message=None, sleep_interval=None):
+    return equals_within_long(func, True, allowed_exceptions, error_message, sleep_interval)
 
 
-def equals_within_long(func, expected_value, allowed_exceptions=None, error_message=None):
+def equals_within_long(func, expected_value, allowed_exceptions=None, error_message=None, sleep_interval=None):
     return EqualsWithin(
         func,
         expected_value,
         LONG_TIMEOUT,
         allowed_exceptions,
         error_message,
+        sleep_interval,
     )
 
 
-def true_within(func, timeout, allowed_exceptions=None, error_message=None):
+def true_within(func, timeout, allowed_exceptions=None, error_message=None, sleep_interval=None):
     return EqualsWithin(
         func,
         True,
         timeout,
         allowed_exceptions,
         error_message,
+        sleep_interval,
     )
 
 
@@ -63,6 +66,10 @@ class EqualsWithin:
         error_message=None,
         sleep_interval=3,
     ):
+        # helpers pass sleep_interval=None positionally when the caller didn't
+        # choose one - normalize here so both sleep sites always get an int
+        if sleep_interval is None:
+            sleep_interval = 3
         self.expected_value = expected_value
         self.error_message = error_message
         self.success_message = f'{func.__name__}() -> {self.expected_value} == ' f'{self.expected_value}'

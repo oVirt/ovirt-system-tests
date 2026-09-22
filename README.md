@@ -69,6 +69,27 @@ With no `"distro"` field a VM uses the global distro — single-distro suites ar
 NOTE: for a VM with a `distro` override the per-distro image path is derived automatically;
 the `OST_IMAGES_<ROLE>` environment overrides only apply to VMs on the suite's global distro.
 
+### Engine upgrade tests (`--upgrade-repo`)
+
+`--upgrade-repo` supplies the *target* engine build for upgrade suites (e.g. `upgrade-suite-master`).
+Unlike `--custom-repo` it is **not** applied at deploy time — the engine deploys stock and the upgrade
+test applies the repo and runs `engine-setup`. It accepts the same values as `--custom-repo` (GitHub PR
+URL, repo URL, or local RPM directory) and can be passed multiple times:
+
+* `./ost.sh run upgrade-suite-master centos9 --upgrade-repo=/path/to/rpmbuild/RPMS`
+
+A local RPM directory needs `repodata/` (GitHub PR artifacts are prepared automatically);
+for a bare rpmbuild output directory run `createrepo_c /path/to/rpmbuild/RPMS` first.
+
+The environment is left running after it finishes so that you can examine or further use the created environment.
+It is necessary to clean the environment up aftery every run with `./ost.sh destroy`.
+It is possible to prevent accidental destroying with `./ost.sh lock Some reason`. If done, `destroy` fails with a message.
+The environment contains inventory, VMs, live VM logs and is normally stored
+in `deployment` subdirectory of the repository. The location can be changed
+through `OST_DEPLOYMENT` environment variable.
+
+When the environment is up you can use `./ost.sh shell` to connect to the VMs.
+`./ost.sh status` shows a little overview of how the OST environment is laid out on the host system.
 
 ## Advanced use
 

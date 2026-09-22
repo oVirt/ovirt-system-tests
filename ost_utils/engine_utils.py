@@ -32,6 +32,12 @@ def wait_for_event(engine, event_id, timeout=assert_utils.LONG_TIMEOUT):
         assert assert_utils.true_within(all_wanted_events_seen, timeout, sleep_interval=1)
 
 
+def engine_sql(ansible_engine, sql):
+    """Run a single-value SQL query on the engine DB (peer auth as postgres)."""
+    out = ansible_engine.shell(f'sudo -u postgres psql -v ON_ERROR_STOP=1 -d engine -tAc "{sql}"')["stdout"]
+    return out.strip()
+
+
 def wait_for_event_or_expire(engine, event_id, timeout=assert_utils.LONG_TIMEOUT):
     try:
         with wait_for_event(engine, event_id, timeout):

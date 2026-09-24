@@ -474,15 +474,11 @@ ost_run_tc() {
 
 # $1=tc file, $2=test name
 ost_run_after() {
-    { PYTHONPATH="${PYTHONPATH}:${OST_REPO_ROOT}:${OST_REPO_ROOT}/${SUITE}" ${PYTHON} << EOT
-exec(open('$1').read())
-since=_TEST_LIST.index('$2')
-print('%s' % '\n'.join(_TEST_LIST[since+1:]))
-EOT
-    } | while IFS= read -r i; do
-        TC=$i _ost_run_tc $1
-        [[ $? -ne 0 ]] && break
-    done
+    # $1=tc file, $2=test name — run all tests after $2 in ONE pytest
+    # session: OST_RESUME_AFTER makes the collection hook skip everything
+    # up to and including $2 (ordering comes from the run(order=) marks).
+    # TC stays empty so _ost_run_tc's -k filter doesn't restrict the run.
+    TC= OST_RESUME_AFTER="$2" _ost_run_tc "$1"
 }
 
 # ost_run_tests [pytest args ...]

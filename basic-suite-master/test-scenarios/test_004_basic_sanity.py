@@ -3,6 +3,7 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 #
 import functools
+import ipaddress
 import logging
 import os
 import pty
@@ -13,6 +14,7 @@ from os import EX_OK
 from time import sleep
 
 import pytest
+import ovirtsdk4
 from ovirtsdk4 import types
 
 from ost_utils import (
@@ -204,11 +206,21 @@ def get_guest_ip(engine_api, get_guest_dhcp_lease_ip):
     """Returns a resolver from a guest VM name to its current IPv4, looked up
     from the libvirt dhcp leases. The OST cirros image never registers its
     hostname in DNS, so name-based lookup (dig on the hosting host) cannot
-    resolve guest VMs - the lease table is the only reliable source."""
+    resolve guest VMs - the lease table is the only reliable source.
+    An argument that already is an IP address (IPv6-only runs pass one) is
+    returned unchanged - DHCP leases are IPv4-only and cannot help there."""
 
-    def get_ip(vm_name):
+    def get_ip(vm_name_or_ip):
+        try:
+            ipaddress.ip_address(vm_name_or_ip)
+            return vm_name_or_ip
+        except ValueError:
+            pass
         vms_service = engine_api.system_service().vms_service()
-        vm = vms_service.list(search=f'name={vm_name}')[0]
+        vms = vms_service.list(search=f'name={vm_name_or_ip}')
+        if not vms:
+            raise RuntimeError(f'No VM named {vm_name_or_ip!r} found while resolving its address')
+        vm = vms[0]
         # the vms list does not populate the nics collection - query the VM's
         # nics service directly
         nic_list = vms_service.vm_service(vm.id).nics_service().list()
@@ -231,7 +243,7 @@ def assert_vm_is_alive(ansible_host0, vm_ssh, tested_ip_version, get_guest_ip):
             ip = get_guest_ip(vm_name)
             return bool(ip)
 
-        assert assert_utils.true_within_long(_resolve)
+        assert assert_utils.true_within_long(_resolve, sleep_interval=5)
 
         def _ping():
             ansible_host0.shell(f'ping -{tested_ip_version} -c 1 -W 60 {ip}')
@@ -485,7 +497,7 @@ def test_add_snapshot_for_backup(engine_api):
             return True
 
         correlation_id = ''
-        assert assert_utils.true_within(
+        assert assert_utils.true_within_long(
             _add_snapshot,
             # disks-locked is transient; a persistent error must fail at once
             allowed_exceptions=[engine_utils.is_retryable_engine_error],

@@ -200,15 +200,46 @@ def _verify_vm_disks_state(vm_name, state, get_disk_services_for_vm_or_template,
 
 
 @pytest.fixture(scope="session")
-def assert_vm_is_alive(ansible_host0, vm_ssh, tested_ip_version):
+def get_guest_ip(engine_api, get_guest_dhcp_lease_ip):
+    """Returns a resolver from a guest VM name to its current IPv4, looked up
+    from the libvirt dhcp leases. The OST cirros image never registers its
+    hostname in DNS, so name-based lookup (dig on the hosting host) cannot
+    resolve guest VMs - the lease table is the only reliable source."""
+
+    def get_ip(vm_name):
+        vms_service = engine_api.system_service().vms_service()
+        vm = vms_service.list(search=f'name={vm_name}')[0]
+        # the vms list does not populate the nics collection - query the VM's
+        # nics service directly
+        nic_list = vms_service.vm_service(vm.id).nics_service().list()
+        if not nic_list:
+            return ''
+        return get_guest_dhcp_lease_ip(nic_list[0].mac.address)
+
+    return get_ip
+
+
+@pytest.fixture(scope="session")
+def assert_vm_is_alive(ansible_host0, vm_ssh, tested_ip_version, get_guest_ip):
     def is_alive(vm_name):
+        # resolve the guest's leased address; empty until the guest boots, so
+        # poll for it within the long timeout before pinging
+        ip = ''
+
+        def _resolve():
+            nonlocal ip
+            ip = get_guest_ip(vm_name)
+            return bool(ip)
+
+        assert assert_utils.true_within_long(_resolve)
+
         def _ping():
-            ansible_host0.shell(f'ping -{tested_ip_version} -c 1 -W 60 {vm_name}')
+            ansible_host0.shell(f'ping -{tested_ip_version} -c 1 -W 60 {ip}')
             return True
 
         assert assert_utils.true_within_long(_ping, allowed_exceptions=[ansible.AnsibleExecutionError])
 
-        assert vm_ssh(vm_name, 'true').code == EX_OK
+        assert vm_ssh(ip, 'true').code == EX_OK
 
     return is_alive
 
@@ -442,7 +473,23 @@ def test_add_snapshot_for_backup(engine_api):
     with engine_utils.wait_for_event(engine, [45, 68]):
         # USER_CREATE_SNAPSHOT(41) event
         # USER_CREATE_SNAPSHOT_FINISHED_SUCCESS(68) event
-        vm2_snapshots_service.add(backup_snapshot_params, query={'correlation_id': correlation_id})
+        # Retry the add on transient errors (e.g. disks still locked by a
+        # preceding operation - the engine's own advice is "please try again
+        # in a few minutes"); a fresh correlation id per attempt keeps the
+        # job lookup unambiguous.
+        def _add_snapshot():
+            nonlocal correlation_id
+            cid = str(uuid.uuid4())
+            vm2_snapshots_service.add(backup_snapshot_params, query={'correlation_id': cid})
+            correlation_id = cid
+            return True
+
+        correlation_id = ''
+        assert assert_utils.true_within(
+            _add_snapshot,
+            # disks-locked is transient; a persistent error must fail at once
+            allowed_exceptions=[engine_utils.is_retryable_engine_error],
+        )
 
         assert assert_utils.true_within_long(lambda: test_utils.all_jobs_finished(engine, correlation_id))
         assert assert_utils.equals_within_long(

@@ -83,7 +83,12 @@ class EqualsWithin:
                     if self.returned_value == self.expected_value:
                         break
                 except Exception as exc:
-                    if any(isinstance(exc, cls) for cls in allowed_exceptions):
+                    # an entry may be an exception class or a predicate(exc) -> bool,
+                    # so a caller can retry only the transient subset of a class
+                    if any(
+                        pred(exc) if callable(pred) and not isinstance(pred, type) else isinstance(exc, pred)
+                        for pred in allowed_exceptions
+                    ):
                         time.sleep(sleep_interval)
                         continue
 

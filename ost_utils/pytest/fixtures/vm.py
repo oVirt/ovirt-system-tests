@@ -8,6 +8,30 @@ import ipaddress
 
 import pytest
 
+from ost_utils.shell import shell
+
+
+@pytest.fixture(scope="session")
+def get_guest_dhcp_lease_ip():
+    """Returns a resolver from a guest VM's MAC address to its DHCP-leased
+    IPv4 address, by querying the active leases of every local libvirt
+    network. Empty string while the guest has no lease (e.g. not booted yet).
+
+    IPv4-only by construction: the tables also hold 'ipv6' rows, which are
+    skipped so an IPv6 lease can never be returned to an IPv4 caller."""
+
+    def get_ip(mac):
+        nets = [n.strip() for n in shell(['virsh', 'net-list', '--name']).splitlines() if n.strip()]
+        for net in nets:
+            # table columns: Expiry Time, MAC address, Protocol, IP address, Hostname, Client ID
+            for line in shell(['virsh', 'net-dhcp-leases', net]).splitlines():
+                parts = line.split()
+                if len(parts) >= 5 and parts[2].lower() == mac.lower() and parts[3].lower() != 'ipv6':
+                    return parts[4].split('/')[0]
+        return ''
+
+    return get_ip
+
 
 @pytest.fixture(scope="session")
 def get_hosts_hostname_for_vm(hosts_service, get_vm_service_for_vm):

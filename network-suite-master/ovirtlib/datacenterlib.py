@@ -104,7 +104,7 @@ class DataCenter(SDKRootEntity):
 
     def __repr__(self):
         return self._execute_without_raising(
-            lambda: (f'<{self.__class__.__name__}| ' f'name:{self.name} ' f'status:{self.status}, ' f'id:{self.id}>')
+            lambda: f'<{self.__class__.__name__}| name:{self.name} status:{self.status}, id:{self.id}>'
         )
 
 

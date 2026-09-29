@@ -101,7 +101,7 @@ def host_not_in_ovs_cluster(host_in_ovs_cluster, host_0, host_1):
 @pytest.fixture(scope='module')
 def target(host_in_ovs_cluster, af):
     if af.is6:
-        return f'fd8f:1391:3a82:' f'{host_in_ovs_cluster.address.split(":")[3]}' f'::cafe:cafe'
+        return f'fd8f:1391:3a82:{host_in_ovs_cluster.address.split(":")[3]}::cafe:cafe'
     else:
         return VM0_NAME
 

@@ -72,7 +72,7 @@ class EqualsWithin:
             sleep_interval = 3
         self.expected_value = expected_value
         self.error_message = error_message
-        self.success_message = f'{func.__name__}() -> {self.expected_value} == ' f'{self.expected_value}'
+        self.success_message = f'{func.__name__}() -> {self.expected_value} == {self.expected_value}'
 
         self.returned_value = '<no-result-obtained>'
         allowed_exceptions = allowed_exceptions or []
@@ -99,7 +99,7 @@ class EqualsWithin:
 
         if self.error_message is None:
             self.error_message = (
-                f'{func.__name__}() -> {self.returned_value} != ' f'{self.expected_value} after {timeout} seconds'
+                f'{func.__name__}() -> {self.returned_value} != {self.expected_value} after {timeout} seconds'
             )
 
     def __bool__(self):

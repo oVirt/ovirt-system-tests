@@ -31,9 +31,11 @@ For example:
 def engine_facts():
     return MachineFacts('127.0.0.1', 'localhost', 'my_ssh_pass')
 
+
 @pytest.fixture(scope="session")
 def host0_facts():
     return MachineFacts('192.168.122.10', 'my_hostname', 'my_ssh_pass')
+
 
 @pytest.fixture(scope="session")
 def host1_facts():

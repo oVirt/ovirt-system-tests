@@ -15,7 +15,6 @@ HOST_TIMEOUT_LONG = 20 * 60
 
 
 class HostStatus:
-
     CONNECTING = types.HostStatus.CONNECTING
     DOWN = types.HostStatus.DOWN
     ERROR = types.HostStatus.ERROR
@@ -192,7 +191,7 @@ class Host(SDKRootEntity):
         syncutil.sync(
             exec_func=self.update,
             exec_func_args={'cluster': cluster.get_sdk_type()},
-            success_criteria=lambda sdk_type: (hasattr(sdk_type, 'cluster') and sdk_type.cluster.id == cluster.id),
+            success_criteria=lambda sdk_type: hasattr(sdk_type, 'cluster') and sdk_type.cluster.id == cluster.id,
             sdk_entity=self,
         )
         self.activate()
@@ -360,7 +359,7 @@ class Host(SDKRootEntity):
             interval=10,
         )
         eventlib.EngineEvents(self.system).add(
-            description=f'OST - retry wait for host up after install ' f'{self.name}: {[str(r) for r in results]}'
+            description=f'OST - retry wait for host up after install {self.name}: {[str(r) for r in results]}'
         )
         return results
 
@@ -614,10 +613,5 @@ class Bond(HostNic):
 
     def __repr__(self):
         return self._execute_without_raising(
-            lambda: (
-                f'<{self.__class__.__name__}| '
-                f'{super().__repr__()}, '
-                f'slaves:{self.all_slaves}, '
-                f'id:{self.id}>'
-            )
+            lambda: f'<{self.__class__.__name__}| {super().__repr__()}, slaves:{self.all_slaves}, id:{self.id}>'
         )

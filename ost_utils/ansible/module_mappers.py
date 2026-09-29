@@ -98,7 +98,7 @@ class ModuleArgsMapper:
                 " ".join(f"{k}={v}" for k, v in kwargs.items()),
             )
         ).strip()
-        LOGGER.debug('ModuleArgsMapper: __call__: ' f'module_args={self.config_builder.module_args}')
+        LOGGER.debug(f'ModuleArgsMapper: __call__: module_args={self.config_builder.module_args}')
         return _run_ansible_runner(self.config_builder)
 
     def __str__(self):
@@ -130,4 +130,4 @@ class ModuleMapper:
         return res
 
     def __str__(self):
-        return 'ModuleMapper<' f'inventory={self.inventory} ' f'host_pattern={self.host_pattern}' '>'
+        return f'ModuleMapper<inventory={self.inventory} host_pattern={self.host_pattern}>'

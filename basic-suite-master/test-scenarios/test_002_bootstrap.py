@@ -900,9 +900,9 @@ def test_get_host_devices(hosts_service, ost_dc_name):
         devices = sorted(devices_service.list(), key=lambda device: device.name)
         return any(device.name == ost_root_disk for device in devices)
 
-    assert assert_utils.true_within(
-        device_present, 15, sleep_interval=1
-    ), f"Could not find '{ost_root_disk}' device in host devices of {host_service.get().name}"
+    assert assert_utils.true_within(device_present, 15, sleep_interval=1), (
+        f"Could not find '{ost_root_disk}' device in host devices of {host_service.get().name}"
+    )
 
 
 @order_by(_TEST_LIST)
@@ -1149,10 +1149,7 @@ def test_verify_engine_backup(ansible_engine, engine_api, engine_fqdn, engine_do
     )
 
     ansible_engine.shell(
-        'engine-setup '
-        '--accept-defaults '
-        '--offline '
-        '--otopi-environment=OVESETUP_SYSTEM/memCheckEnabled=bool:False'
+        'engine-setup --accept-defaults --offline --otopi-environment=OVESETUP_SYSTEM/memCheckEnabled=bool:False'
     )
 
     # verify engine health after backup
@@ -1680,9 +1677,11 @@ def test_add_nonadmin_user(
         assert keycloak.resolve_user_id(engine_api=engine_api, username=nonadmin_username) is not None
     else:
         ansible_engine.shell(f"ovirt-aaa-jdbc-tool user add {nonadmin_username}")
-        ansible_engine.shell(f"ovirt-aaa-jdbc-tool user password-reset {nonadmin_username} \
+        ansible_engine.shell(
+            f"ovirt-aaa-jdbc-tool user password-reset {nonadmin_username} \
                 --password-valid-to='2125-08-15 10:30:00Z' \
-                --password=pass:{nonadmin_password}")
+                --password=pass:{nonadmin_password}"
+        )
         users_service = engine_api.system_service().users_service()
         with engine_utils.wait_for_event(engine_api.system_service(), 149):  # USER_ADD(149)
             users_service.add(
@@ -1741,9 +1740,7 @@ def test_upload_cirros_image(
         hostname=engine_fqdn,
         username=engine_full_username,
         password=engine_password,
-    )[
-        "ansible_facts"
-    ]["ovirt_auth"]
+    )["ansible_facts"]["ovirt_auth"]
 
     # The first disk upload after a fresh master-domain activation can race the
     # host-side domain activation: VDSM may briefly report "Storage domain does not
@@ -1825,9 +1822,9 @@ def test_verify_uploaded_image_and_template(
         cirros_image_template_name,
     ):
         assert assert_utils.equals_within_short(
-            lambda disks_service=disks_service, disk_name=disk_name: disks_service.list(search=f'name={disk_name}')[
-                0
-            ].status,
+            lambda disks_service=disks_service, disk_name=disk_name: (
+                disks_service.list(search=f'name={disk_name}')[0].status
+            ),
             types.DiskStatus.OK,
         )
 

@@ -215,9 +215,9 @@ def verify_parallel_connections(ansible_by_hostname, src_host, vm_id, dst_host_n
     parallel_match = re.search(r"'parallel.connections': (\d+)", line)
     assert parallel_match, f'No parallel connections found in migration log line: {line}'
     parallel = int(parallel_match.group(1))
-    assert (
-        parallel == EXPECTED_PARALLEL_CONNECTIONS
-    ), f'Expected {EXPECTED_PARALLEL_CONNECTIONS} parallel connections, got {parallel} in line: {line}'
+    assert parallel == EXPECTED_PARALLEL_CONNECTIONS, (
+        f'Expected {EXPECTED_PARALLEL_CONNECTIONS} parallel connections, got {parallel} in line: {line}'
+    )
 
 
 def test_parallel_migration(

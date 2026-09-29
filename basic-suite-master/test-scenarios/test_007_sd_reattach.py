@@ -54,9 +54,9 @@ def test_deactivate_storage_domain(engine_api):
 
     def _is_deactivation_job_finished():
         deactivation_job_statuses = engine_utils.get_jobs_statuses(engine, correlation_id)
-        return (ovirtsdk4.types.JobStatus.FINISHED in deactivation_job_statuses) and not (
-            ovirtsdk4.types.JobStatus.STARTED in deactivation_job_statuses
-        )
+        return (
+            ovirtsdk4.types.JobStatus.FINISHED in deactivation_job_statuses
+        ) and ovirtsdk4.types.JobStatus.STARTED not in deactivation_job_statuses
 
     assert assert_utils.true_within_short(_deactivate_with_running_ovf_update_task)
 

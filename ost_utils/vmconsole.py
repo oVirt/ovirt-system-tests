@@ -17,7 +17,6 @@ LOGGER = logging.getLogger(__name__)
 
 
 class VmSerialConsole:  # pylint: disable=too-many-instance-attributes
-
     USER_PROMPT = '$ '
     ROOT_PROMPT = '# '
 
@@ -211,7 +210,7 @@ class CirrosSerialConsole(VmSerialConsole):
 class Shell:
     @classmethod
     def get_ips(cls, iface):
-        return f"ip addr show {iface} | " f"awk '/inet/ {{print $2}}' | " f"awk -F/ '{{print $1}}'"
+        return f"ip addr show {iface} | awk '/inet/ {{print $2}}' | awk -F/ '{{print $1}}'"
 
     @classmethod
     def ip_address_add(cls, ip, iface):

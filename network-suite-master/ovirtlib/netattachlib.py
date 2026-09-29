@@ -7,7 +7,6 @@ from ovirtsdk4 import types
 
 
 class IpVersion:
-
     V4 = types.IpVersion.V4
     V6 = types.IpVersion.V6
 
@@ -205,12 +204,7 @@ class BondingData:
         return [types.Option(name=key, value=value) for key, value in self._options.items()]
 
     def __repr__(self):
-        return (
-            f'<{self.__class__.__name__}| '
-            f'name:{self.name}, '
-            f'options:{self._options}, '
-            f'slaves:{self._slave_names}'
-        )
+        return f'<{self.__class__.__name__}| name:{self.name}, options:{self._options}, slaves:{self._slave_names}'
 
     @staticmethod
     def get_bonds_names(bonds):

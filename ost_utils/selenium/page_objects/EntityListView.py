@@ -48,7 +48,7 @@ class EntityListView(Displayable, WithBreadcrumbs, WithNotifications):
 
     def click_menu_dropdown_button(self, main_button_id, dropdown_button_text):
         self.ovirt_driver.xpath_click(f'//div[@id="{main_button_id}"]/button[@data-toggle="dropdown"]')
-        self.ovirt_driver.xpath_click(f'//div[@id="{main_button_id}"]' f'//a[text()="{dropdown_button_text}"]')
+        self.ovirt_driver.xpath_click(f'//div[@id="{main_button_id}"]//a[text()="{dropdown_button_text}"]')
 
     def click_kebab_menu(self, menu_id):
         # if only there was an id...

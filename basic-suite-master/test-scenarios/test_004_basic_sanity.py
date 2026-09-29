@@ -13,8 +13,8 @@ import uuid
 from os import EX_OK
 from time import sleep
 
-import pytest
 import ovirtsdk4
+import pytest
 from ovirtsdk4 import types
 
 from ost_utils import (

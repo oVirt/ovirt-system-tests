@@ -91,9 +91,9 @@ def test_update_check(engine_api, ansible_hosts, ansible_host0_facts, updates_av
     grep -Po "'(?=release|version)[^,]+'" | head -n2
     """
     installed = ansible_hosts.shell(
-        "rpm -q ovirt-node-ng-image-update-placeholder " "--queryformat '%{RPMTAG_VERSION}-%{RPMTAG_RELEASE}\n'"
+        "rpm -q ovirt-node-ng-image-update-placeholder --queryformat '%{RPMTAG_VERSION}-%{RPMTAG_RELEASE}\n'"
     )
-    available = ansible_hosts.shell("yum list available | grep ovirt-node-ng-image-update.noarch |" "awk '{print $2}'")
+    available = ansible_hosts.shell("yum list available | grep ovirt-node-ng-image-update.noarch |awk '{print $2}'")
     LOGGER.info(f"{installed['stdout']} installed\n{available['stdout']} available")
     if available['stdout'] and available['stdout'] != installed['stdout']:
         versions_available['node'] = available['stdout']
@@ -135,7 +135,7 @@ def test_update_host(engine_api, ansible_by_hostname, updates_available, version
             for host in host_list:
                 ansible_host = ansible_by_hostname(host.name)
                 new_ver = ansible_host.shell(
-                    "cat /var/imgbased/.image-updated |" "grep -Po '(?<=update-).*(?=.squashfs.img)'"
+                    "cat /var/imgbased/.image-updated |grep -Po '(?<=update-).*(?=.squashfs.img)'"
                 )
                 LOGGER.info(f"{host.name} upgraded to: {new_ver['stdout_lines']}")
                 assert new_ver['stdout_lines'] == [versions_available['node']]

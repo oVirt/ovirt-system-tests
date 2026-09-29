@@ -41,7 +41,7 @@ def test_add_ldap_provider(
         pytest.skip('Testing only on rhel8 images.')
     answer_file_src = os.path.join(root_dir, 'common/answer-files/aaa-ldap-answer-file.conf')
 
-    with open(answer_file_src, 'r', encoding='utf-8') as f:
+    with open(answer_file_src, encoding='utf-8') as f:
         content = f.read()
         content = content.replace('@389DS_IP@', machine_389ds_fqdn)
 

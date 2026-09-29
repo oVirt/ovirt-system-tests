@@ -17,11 +17,7 @@ def setup_truststore(ansible_engine):
 
 def authenticate(ansible_engine, auth_server_url, realm, user, password):
     ansible_engine.shell(
-        f'{KCADM} config credentials '
-        f'--server {auth_server_url} '
-        f'--realm {realm} '
-        f'--user {user} '
-        f'--password {password}'
+        f'{KCADM} config credentials --server {auth_server_url} --realm {realm} --user {user} --password {password}'
     )
 
 

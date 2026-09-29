@@ -42,10 +42,7 @@ class HostDhcp:
 
     def __repr__(self):
         return (
-            f"< {self.__class__.__name__} | "
-            f"hostname: {self._hostname}, "
-            f"mac_or_id: {self._mac_or_id}, "
-            f"ip: {self._ip} >"
+            f"< {self.__class__.__name__} | hostname: {self._hostname}, mac_or_id: {self._mac_or_id}, ip: {self._ip} >"
         )
 
     @property

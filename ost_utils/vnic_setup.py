@@ -202,16 +202,20 @@ NETS = {
 OVF = {'not_on_engine': 'NOT_ON_ENGINE', 'no_source': 'NO_SOURCE'}
 
 FILTERS = {
-    'profiles': lambda p: p.name
-    in [
-        NETS['deleted_profile_with_target'],
-        NETS['deleted_profile_to_no_profile'],
-    ],
-    'networks': lambda n: n.name
-    in [
-        NETS['deleted_network_with_target'],
-        NETS['deleted_network_to_no_profile'],
-    ],
+    'profiles': lambda p: (
+        p.name
+        in [
+            NETS['deleted_profile_with_target'],
+            NETS['deleted_profile_to_no_profile'],
+        ]
+    ),
+    'networks': lambda n: (
+        n.name
+        in [
+            NETS['deleted_network_with_target'],
+            NETS['deleted_network_to_no_profile'],
+        ]
+    ),
 }
 
 _vnic_setup = VnicSetup()

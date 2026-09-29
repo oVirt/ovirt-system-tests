@@ -49,11 +49,11 @@ class EngineJobs(SDKRootEntity):
 
     def _report_started(self):
         eventlib.EngineEvents(self.system).add(
-            f'OST - jobs: on wait for done - started jobs: ' f'{self.describe_started()} '
+            f'OST - jobs: on wait for done - started jobs: {self.describe_started()} '
         )
 
     def _report_ill_fated(self):
-        eventlib.EngineEvents(self.system).add(f'OST - jobs: on wait for done:' f'{self.describe_ill_fated()}')
+        eventlib.EngineEvents(self.system).add(f'OST - jobs: on wait for done:{self.describe_ill_fated()}')
 
     def _list_for_status(self, job_statuses):
         return [job for job in self.list() if job.status in job_statuses]

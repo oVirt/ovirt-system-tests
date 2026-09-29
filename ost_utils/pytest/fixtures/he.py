@@ -77,10 +77,7 @@ def ansible_he(
     ansible_inventory.add(
         he_host_name,
         (
-            '[default]\n'
-            f'{he_host_name} '
-            f'ansible_host={he_ip_address} '
-            f'ansible_ssh_private_key_file={ssh_key_file}\n'
+            f'[default]\n{he_host_name} ansible_host={he_ip_address} ansible_ssh_private_key_file={ssh_key_file}\n'
         ).encode(),
     )
     return ansible_by_hostname(he_host_name)
@@ -151,7 +148,7 @@ def he_engine_answer_file_openscap_profile_snippet(ansible_host0):
     profile = ansible_host0.shell('cat /root/ost_images_openscap_profile')['stdout']
     if len(profile) > 0:
         he_profile = PROFILE_PCI_DSS if PROFILE_PCI_DSS in profile else PROFILE_STIG
-        return 'OVEHOSTED_VM/applyOpenScapProfile=bool:True\n' f'OVEHOSTED_VM/OpenScapProfileName=str:{he_profile}\n'
+        return f'OVEHOSTED_VM/applyOpenScapProfile=bool:True\nOVEHOSTED_VM/OpenScapProfileName=str:{he_profile}\n'
     else:
         return 'OVEHOSTED_VM/applyOpenScapProfile=bool:False\n'
 

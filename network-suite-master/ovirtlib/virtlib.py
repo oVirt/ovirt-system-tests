@@ -28,7 +28,6 @@ def vm_pool(system, size):
 
 
 class SnapshotStatus:
-
     IN_PREVIEW = types.SnapshotStatus.IN_PREVIEW
     NOT_READY = types.SnapshotStatus.LOCKED
     READY = types.SnapshotStatus.OK
@@ -322,7 +321,7 @@ class VmGraphicsConsole(SDKSubEntity):
             return self.service.remote_viewer_connection_file()
         except ovirtsdk4.Error as e:
             if e.code == http.HTTPStatus.NO_CONTENT:
-                raise EntityNotFoundError("Vm is down, no content found")
+                raise EntityNotFoundError("Vm is down, no content found") from e
 
 
 class VmSpiceConsole(VmGraphicsConsole):

@@ -20,7 +20,7 @@ class EntityCreationError(Exception):
     pass
 
 
-class SDKEntity(metaclass=abc.ABCMeta):
+class SDKEntity(metaclass=abc.ABCMeta):  # noqa: B024 -- abstract-by-convention base
     def __init__(self):
         self._service = None
         self._parent_service = None
@@ -51,8 +51,8 @@ class SDKEntity(metaclass=abc.ABCMeta):
         entities = (entity for entity in self._parent_service.list() if entity.name == name)
         try:
             entity_id = next(entities).id
-        except StopIteration:
-            raise EntityNotFoundError(f'entity "{name}" was not found.')
+        except StopIteration as err:
+            raise EntityNotFoundError(f'entity "{name}" was not found.') from err
         service = self._parent_service.service(entity_id)
         self._set_service(service)
 
@@ -73,7 +73,7 @@ class SDKEntity(metaclass=abc.ABCMeta):
         try:
             entity_id = self._parent_service.add(sdk_type).id
         except ovirtsdk4.Error as err:
-            raise EntityCreationError(err.args[0])
+            raise EntityCreationError(err.args[0]) from err
         service = self._parent_service.service(entity_id)
         self._set_service(service)
 
@@ -86,7 +86,7 @@ class SDKEntity(metaclass=abc.ABCMeta):
         try:
             return func()
         except Exception as e:
-            return f'<{self.__class__.__name__}, ' f'{func.__name__} failed with: {e!s}>'
+            return f'<{self.__class__.__name__}, {func.__name__} failed with: {e!s}>'
 
 
 class SDKRootEntity(SDKEntity, metaclass=abc.ABCMeta):

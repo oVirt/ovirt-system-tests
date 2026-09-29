@@ -5,7 +5,6 @@
 # Assert the engine-upgrade DB migration pinned pre-existing i440fx machine types and
 # rewrote the cluster default to Q35-only.
 #
-from __future__ import absolute_import
 
 import logging
 
@@ -40,6 +39,7 @@ def _pre_cluster_em(ansible_engine):
 
 
 # ---- verify ----------------------------------------------------------------
+
 
 @order_by(_TEST_LIST)
 def test_running_i440fx_vm_pinned(engine_api, ansible_engine):

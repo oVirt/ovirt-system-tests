@@ -31,7 +31,7 @@ def test_bond_active_slave(system, default_data_center, default_cluster, host_0_
                 success_criteria=lambda active_slave: active_slave.id != initial_active_slave.id,
                 timeout=10,
             )
-        except syncutil.Timeout:
+        except syncutil.Timeout as err:
             raise ActiveSlaveNotChangedError(
                 f'active slave: {bond.active_slave.name} initial active slave: {initial_active_slave.name}'
-            )
+            ) from err

@@ -30,7 +30,7 @@ def test_cleanup(engine_api):
             try:
                 if s.get().status != types.VmStatus.DOWN:
                     s.stop()
-                    assert assert_utils.equals_within_long(lambda: s.get().status, types.VmStatus.DOWN)
+                    assert assert_utils.equals_within_long(lambda s=s: s.get().status, types.VmStatus.DOWN)
             finally:
                 s.remove()
     LOGGER.info('cleanup done')

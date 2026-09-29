@@ -10,13 +10,11 @@
 
 import logging
 
-import pytest
-
 import ovirtsdk4 as sdk4
+import pytest
 from ovirtsdk4 import types
 
-from ost_utils import assert_utils
-from ost_utils import host_utils
+from ost_utils import assert_utils, host_utils
 from ost_utils.pytest import order_by
 
 LOGGER = logging.getLogger(__name__)
@@ -106,10 +104,10 @@ def test_unpinned_i440fx_vm_rejected_on_mixed_cluster(engine_api, ost_cluster_na
         )
 
     fault = str(exc_info.value)
-    assert (
-        'uses i440fx chipset but has no custom emulated machine set' in fault
-    ), f'Expected unpinned-i440fx rejection on the mixed cluster, got: {fault}'
-    assert not vms_service.list(
-        search=f'name={UNPINNED_I440FX_VM}'
-    ), 'no VM must be created when the unpinned-i440fx rejection fires'
+    assert 'uses i440fx chipset but has no custom emulated machine set' in fault, (
+        f'Expected unpinned-i440fx rejection on the mixed cluster, got: {fault}'
+    )
+    assert not vms_service.list(search=f'name={UNPINNED_I440FX_VM}'), (
+        'no VM must be created when the unpinned-i440fx rejection fires'
+    )
     LOGGER.info('unpinned i440fx VM correctly rejected on the mixed cluster: %s', fault[:200])

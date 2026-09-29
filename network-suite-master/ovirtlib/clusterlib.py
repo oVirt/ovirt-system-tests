@@ -74,9 +74,9 @@ class MacPool(SDKRootEntity):
         except ovirtsdk4.Error as err:
             message = err.args[0]
             if 'Cannot migrate MACs to another MAC pool' in message:
-                raise MigrateMacPoolError(message)
+                raise MigrateMacPoolError(message) from err
             if 'mac pool contains duplicate macs' in message:
-                raise MacPoolContainsDuplicatesError(message)
+                raise MacPoolContainsDuplicatesError(message) from err
             raise
 
     def _get_parent_service(self, sdk_system):

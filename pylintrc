@@ -1,3 +1,10 @@
+[MASTER]
+# Shared by tox [testenv:pylint] and the GitHub lint workflow (both rely on
+# pylint's automatic discovery of this file); only paths and CI-specific
+# disables are passed on the command line.
+reports=no
+score=no
+
 [MESSAGES CONTROL]
 
 disable=too-many-statements,

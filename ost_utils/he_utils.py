@@ -21,8 +21,8 @@ def he_status(ansible_host):
         ansible_res = ansible_host.shell('hosted-engine --vm-status --json')['stdout']
         try:
             status = json.loads(ansible_res)
-        except ValueError:
-            raise RuntimeError(f'could not parse JSON: {ansible_res}')
+        except ValueError as err:
+            raise RuntimeError(f'could not parse JSON: {ansible_res}') from err
         # This outputs a dict whose keys are either numbers, and then the
         # values are data about the corresponding host, or
         # 'global_maintenance', and then the value is true or false.

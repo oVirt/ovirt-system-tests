@@ -3,6 +3,8 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 #
 #
+import contextlib
+
 import pytest
 from fixtures.host import ENP2S0
 from ovirtlib import clusterlib, hostlib, netattachlib, netlib
@@ -56,10 +58,8 @@ def cluster_hosts_net_setup(cluster_hosts_up, req_net, cluster_net):
 
 def remove_net_from_hosts(cluster_hosts_up, req_net):
     for host in cluster_hosts_up:
-        try:
+        with contextlib.suppress(Exception):
             host.remove_networks((req_net,))
-        except Exception:
-            pass
 
 
 @pytest.fixture(scope='module')

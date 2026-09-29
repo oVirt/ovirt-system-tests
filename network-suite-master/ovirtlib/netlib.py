@@ -27,7 +27,6 @@ class ExternalProviderRequired(Exception):
 
 
 class NetworkUsage:
-
     DEFAULT_ROUTE = types.NetworkUsage.DEFAULT_ROUTE
     DISPLAY = types.NetworkUsage.DISPLAY
     GLUSTER = types.NetworkUsage.GLUSTER
@@ -37,7 +36,6 @@ class NetworkUsage:
 
 
 class VnicInterfaceType:
-
     VIRTIO = types.NicInterface.VIRTIO
 
 
@@ -251,9 +249,9 @@ class Vnic(SDKSubEntity):
         except EntityCreationError as err:
             message = err.args[0]
             if 'MAC Address' in message and 'in use' in message:
-                raise MacAddrInUseError(message)
+                raise MacAddrInUseError(message) from err
             if 'Not enough MAC addresses' in message:
-                raise MacPoolIsInFullCapacityError(message)
+                raise MacPoolIsInFullCapacityError(message) from err
             raise
 
     def hotunplug(self):

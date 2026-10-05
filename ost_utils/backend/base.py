@@ -124,6 +124,14 @@ class BaseBackend(abc.ABC):
         :return: ipaddress.IPv4Address or ipaddress.IPv6Address
         """
 
+    @abc.abstractmethod
+    def vm_distros(self):
+        """Per-VM distro override from the suite's ost.json ("distro" field),
+        used to build distro-correct images/repos and mixed-distro clusters.
+        :return: dict of {hostname: distro or None} - None means the suite's
+        global distro applies
+        """
+
     def macs_for(self, hostname, network_name):
         return self.mac_mapping()[hostname][network_name]
 

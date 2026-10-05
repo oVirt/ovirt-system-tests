@@ -268,33 +268,48 @@ def _github_unpack_artifact(path: str):
     os.unlink(path)
 
 
-def add_custom_repos(ansible_vm, repo_urls):
+def add_custom_repos(ansible_vm, repo_urls, vm_name):
     for i, repo_url in enumerate(repo_urls):
-        _add_custom_repo(ansible_vm, f"{REPO_NAME}{i + 1}", repo_url)
+        _add_custom_repo(ansible_vm, f"{REPO_NAME}{i + 1}", repo_url, vm_name)
 
 
-def disable_all_repos(ansible_vm):
+def disable_all_repos(ansible_vm, vm_name):
+    LOGGER.info(f"Disabling default repositories on {vm_name}")
     # dnf is grumpy when it has no repos to work with, keep "dummy" enabled
     ansible_vm.shell('dnf config-manager --disable \'*\'; dnf config-manager --enable dummy; :')
 
 
-def check_installed_packages(ansible_vms):
-    used_repos = {
-        os.path.basename(file['path']).removesuffix('.repo')
-        for host in ansible_vms.find(
+def check_installed_packages(ansible_vms, ansible_by_hostname=None):
+    repos_per_vm = {
+        host: [os.path.basename(file['path']).removesuffix('.repo') for file in result['files']]
+        for host, result in ansible_vms.find(
             paths='/etc/yum.repos.d',
             patterns=f'{REPO_NAME}.*',
             use_regex=True,
-        ).values()
-        for file in host['files']
+        ).items()
     }
+    LOGGER.info(f"Custom repos present per VM: {repos_per_vm}")
+    used_repos = {repo for repos in repos_per_vm.values() for repo in repos}
 
     if not used_repos:
         return
 
-    for repo in used_repos:
-        if _are_any_packages_used(ansible_vms, repo):
-            return
+    if ansible_by_hostname is not None:
+        # A custom repo may be present on only some of the VMs - e.g. the engine
+        # upgrade suite installs the target engine repo on the engine only. Check
+        # every VM against just the repos it actually has, instead of asking all
+        # VMs for a repo they may not know ('Unknown repo' would fail the run).
+        for hostname, repos in repos_per_vm.items():
+            if not repos:
+                continue
+            ansible_vm = ansible_by_hostname([hostname])
+            for repo in repos:
+                if _are_any_packages_used(ansible_vm, repo):
+                    return
+    else:
+        for repo in used_repos:
+            if _are_any_packages_used(ansible_vms, repo):
+                return
 
     raise RuntimeError(
         'None of user custom repos has been used. '
@@ -319,8 +334,8 @@ def report_ovirt_packages_versions(ansible_vms):
         LOGGER.info(pkg)
 
 
-def _add_custom_repo(ansible_vm, name, url):
-    LOGGER.info(f"Adding repository to VM: {name} -> {url}")
+def _add_custom_repo(ansible_vm, name, url, vm_name):
+    LOGGER.info(f"Adding repository to {vm_name}: {name} -> {url}")
     if url.startswith("/"):
         ansible_vm.copy(src=os.path.join(url, ''), dest=f"/etc/yum.repos.d/{name}")
         url = f"/etc/yum.repos.d/{name}"
@@ -342,7 +357,15 @@ def _add_custom_repo(ansible_vm, name, url):
 
 def _are_any_packages_used(ansible_vms, repo_name):
     results = ansible_vms.shell(f'dnf repo-pkgs {repo_name} list installed')
-    filtered_results = [line for res in results.values() for line in _filter_results(res['stdout'].splitlines())]
+    if not isinstance(results, dict) or 'stdout' in results:
+        results = {'': results}
+    filtered_results = []
+    for res in results.values():
+        # A failed module call (e.g. rc=1 when the repo has no installed
+        # packages) yields a boolean result instead of a stdout dict.
+        if not isinstance(res, dict) or 'stdout' not in res:
+            continue
+        filtered_results.extend(_filter_results(res['stdout'].splitlines()))
 
     LOGGER.debug(f'Packages used: {filtered_results}')
 

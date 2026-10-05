@@ -21,6 +21,11 @@ def deploy_scripts(backend):
 
 
 @pytest.fixture(scope="session")
+def vm_distros(backend):
+    return backend.vm_distros()
+
+
+@pytest.fixture(scope="session")
 def backend_engine_hostname(backend):
     return backend.engine_hostname
 

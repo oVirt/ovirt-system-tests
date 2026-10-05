@@ -11,7 +11,7 @@ from ost_utils.backend import base
 from ost_utils.backend.virsh.networking import VirshNetworks, VMNics
 from ost_utils.shell import shell
 
-VMInfo = namedtuple("VMInfo", "name libvirt_name nics deploy_scripts")
+VMInfo = namedtuple("VMInfo", "name libvirt_name nics deploy_scripts distro")
 
 
 class VirshBackend(base.BaseBackend):
@@ -36,6 +36,9 @@ class VirshBackend(base.BaseBackend):
 
     def deploy_scripts(self):
         return {vm.name: vm.deploy_scripts for vm in self._vms.values()}
+
+    def vm_distros(self):
+        return {vm.name: vm.distro for vm in self._vms.values()}
 
     def libvirt_net_name(self, network_role):
         return self._networks.get_network_for_network_role(network_role).libvirt_name
@@ -67,8 +70,10 @@ class VirshBackend(base.BaseBackend):
                 node.get("name")
                 for node in xml.findall("./metadata/{OST:metadata}ost/ost-deploy-scripts/script[@name]")
             ]
+            distro_node = xml.find("./metadata/{OST:metadata}ost/ost-distro[@comment]")
+            distro = distro_node.get("comment") if distro_node is not None else None
             nics = VMNics(xml, self._networks)
-            vms[name] = VMInfo(name, libvirt_name, nics, deploy_scripts)
+            vms[name] = VMInfo(name, libvirt_name, nics, deploy_scripts, distro)
 
         return vms
 

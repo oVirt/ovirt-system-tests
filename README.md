@@ -60,15 +60,15 @@ You can use `--custom-repo` for verifying an oVirt patch:
 * Run the tests, e.g `./ost.sh run basic-suite-master centos9 --custom-repo=https://github.com/oVirt/ovirt-engine/pull/pr_number`
 You can pass this option multiple times to test more than 1 build at once.
 
-The environment is left running after it finishes so that you can examine or further use the created environment.
-It is necessary to clean the environment up aftery every run with `./ost.sh destroy`.
-It is possible to prevent accidental destroying with `./ost.sh lock Some reason`. If done, `destroy` fails with a message.
-The environment contains inventory, VMs, live VM logs and is normally stored
-in `deployment` subdirectory of the repository. The location can be changed
-through `OST_DEPLOYMENT` environment variable.
+### Mixed-distro suites (per-VM `distro`)
 
-When the environment is up you can use `./ost.sh shell` to connect to the VMs.
-`./ost.sh status` shows a little overview of how the OST environment is laid out on the host system.
+A VM entry in a suite's `ost.json` may carry an optional `"distro"` field (e.g. `"centos10"`) to override
+the suite's global distro for that VM only. The matching `<distro>-<role>.qcow2` image must exist in
+`OST_IMAGES_DIR`. This lets a single suite run a mixed EL9/EL10 cluster (see `mixed-suite-master`).
+With no `"distro"` field a VM uses the global distro — single-distro suites are unaffected.
+NOTE: for a VM with a `distro` override the per-distro image path is derived automatically;
+the `OST_IMAGES_<ROLE>` environment overrides only apply to VMs on the suite's global distro.
+
 
 ## Advanced use
 

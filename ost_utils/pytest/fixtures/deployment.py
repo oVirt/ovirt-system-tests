@@ -108,6 +108,7 @@ def deploy(
     ost_images_distro,
     ssh_key_file,
     backend,
+    ansible_by_hostname,
     management_network_name,
     management_network_supports_ipv4,
 ):
@@ -140,15 +141,26 @@ def deploy(
 
     # disable all repos
     LOGGER.info("Disable default repositories")
-    package_mgmt.disable_all_repos(ansible_all)
+    package_mgmt.disable_all_repos(ansible_all, vm_name='all VMs')
 
     # add custom repos
     custom_repos = request.config.getoption('--custom-repo')
     if custom_repos is not None:
-        repo_urls = package_mgmt.expand_repos(custom_repos, working_dir, ost_images_distro)
-        if repo_urls is not None and len(repo_urls) > 0:
-            package_mgmt.add_custom_repos(ansible_all, repo_urls)
-            ansible_all.shell(
+        # Group VMs by distro so each gets distro-correct repos/artifacts.
+        vm_distros = backend.vm_distros()  # {hostname: distro|None}
+        distro_to_hosts = {}
+        for hostname, distro in vm_distros.items():
+            distro_to_hosts.setdefault(distro or ost_images_distro, []).append(hostname)
+
+        used_custom_repos = False
+        for distro, hostnames in distro_to_hosts.items():
+            repo_urls = package_mgmt.expand_repos(custom_repos, working_dir, distro)
+            if repo_urls is None or len(repo_urls) == 0:
+                continue
+            used_custom_repos = True
+            ansible_group = ansible_by_hostname(hostnames)
+            package_mgmt.add_custom_repos(ansible_group, repo_urls, vm_name=', '.join(hostnames))
+            ansible_group.shell(
                 'dnf upgrade --nogpgcheck -y --disableplugin versionlock '
                 '-x ovirt-release-master,ovirt-release-master-tested,'
                 'ovirt-engine-appliance,rhvm-appliance,'
@@ -156,9 +168,13 @@ def deploy(
                 'redhat-virtualization-host-image-update,'
                 'ovirt-release-host-node'
             )
-            # check if packages from custom repos were used
-            if not request.config.getoption('--skip-custom-repos-check') and not deploy_hosted_engine:
-                package_mgmt.check_installed_packages(ansible_all)
+        # check if packages from custom repos were used
+        if (
+            used_custom_repos
+            and not request.config.getoption('--skip-custom-repos-check')
+            and not deploy_hosted_engine
+        ):
+            package_mgmt.check_installed_packages(ansible_all, ansible_by_hostname)
 
     # report package versions
     LOGGER.info('oVirt packages used on VMs:')

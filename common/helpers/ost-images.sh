@@ -14,6 +14,12 @@ fi
 
 OST_IMAGES_DISTRO=${OST_IMAGES_DISTRO:=centos9}
 
+# Per-distro image path. role = lowercased dash-joined tail of an OST_IMAGES_* var
+# (OST_IMAGES_HOST_INSTALLED -> host-installed).
+ost_image_path() {  # $1 = distro ; $2 = role
+  echo "${OST_IMAGES_DIR}/$1-$2.qcow2"
+}
+
 OST_IMAGES_BASE=${OST_IMAGES_BASE:-${OST_IMAGES_DIR}/${OST_IMAGES_DISTRO}-base.qcow2}
 OST_IMAGES_ENGINE_INSTALLED=${OST_IMAGES_ENGINE_INSTALLED:-${OST_IMAGES_DIR}/${OST_IMAGES_DISTRO}-engine-installed.qcow2}
 OST_IMAGES_HOST_INSTALLED=${OST_IMAGES_HOST_INSTALLED:-${OST_IMAGES_DIR}/${OST_IMAGES_DISTRO}-host-installed.qcow2}

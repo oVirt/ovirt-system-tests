@@ -7,14 +7,15 @@ source common/helpers/ost-images.sh
 
 if [[ -f "$suite/ost.json" ]]; then
     ost_json_file="$suite/ost.json"
-    root_disk_vars=$(jq '.vms[] | .root_disk_var' $ost_json_file)
 
     packages=()
-    for var in $root_disk_vars; do
-        package_name=$(echo $var | tr -d '"' )_PACKAGE
-        package_value=${!package_name}
-        packages+=("$package_value")
-    done
+    # "<distro-or-empty>|<root_disk_var>" per VM; empty distro = the suite's global one
+    while IFS='|' read -r vm_distro var; do
+        # role = lowercased dash-joined tail of an OST_IMAGES_* var
+        # (OST_IMAGES_HOST_INSTALLED -> host-installed), same as lagofy.sh
+        role=$(echo "${var#OST_IMAGES_}" | tr 'A-Z_' 'a-z-')
+        packages+=("ost-images-${vm_distro:-$OST_IMAGES_DISTRO}-${role}")
+    done < <(jq -r '.vms[] | "\(.distro // "")|\(.root_disk_var)"' "$ost_json_file")
 
     {
         printf '{"ost_images_rpms":['

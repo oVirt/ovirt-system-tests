@@ -33,6 +33,7 @@ ost_status() {
         [[ "$1" = "--dump" ]] && virsh dumpxml $vm_full >> ${OST_REPO_ROOT}/exported-artifacts/libvirt-vms
         vm_nets=$(virsh domiflist $vm_full | grep network | tr -s " " | cut -d " " -f 4)
         echo "   state: $(virsh domstate $vm_full 2>&1)"
+        echo "   distro: $(virsh dumpxml $vm_full 2>/dev/null | sed -n 's/.*ost-distro comment="\([^"]*\)".*/\1/p')"
         echo "   IP: $(sed -n "/^${vm}/ { s/.*ansible_host=\(.*\) ansible_ssh_p.*/\1/p; q }" $OST_DEPLOYMENT/hosts 2>/dev/null || echo unknown)"
         echo -n "   NICs: "
         net_comma=""
@@ -128,6 +129,7 @@ ost_init() {
         sed "
             s|@UUID@|${UUID}|g;
             s|@OST_DEPLOYMENT@|${OST_DEPLOYMENT}|g;
+            s|@VM_DISTRO@|${VM_DISTRO}|g;
             s|@VM_FULLNAME@|${VM_FULLNAME}|g;
             s|@DEPLOY_SCRIPTS@|${DEPLOY_SCRIPTS}|g;
             s|@MEMSIZE@|${MEMSIZE}|g;
@@ -156,6 +158,12 @@ ost_init() {
     # support readable comments in json
     jqr() {
         grep -v '^#' ${ost_conf} | jq -r "$@"
+    }
+
+    # optional per-VM "distro" in ost.json, else global default
+    vm_distro() {  # $1 = VM_NAME
+        local d; d=$(jqr ".vms[\"$1\"].distro // empty")
+        echo "${d:-$OST_IMAGES_DISTRO}"
     }
 
     declare -A net_map=()
@@ -220,7 +228,7 @@ ost_init() {
         # parse VMs and create them
         for VM_NAME in $(jqr ".vms | keys | join(\" \")"); do
             vm_template=$(jqr ".vms[\"${VM_NAME}\"].template")
-            echo -n "Creating VM $VM_NAME with NICs "
+            echo -n "Creating VM $VM_NAME (distro $(vm_distro "$VM_NAME")) with NICs "
             [[ -r "$vm_template" ]] || { echo -e "VM $VM_NAME: template $vm_template does not exist"; return 1; }
 
             # generate VM NICs with network mappings
@@ -251,13 +259,21 @@ ost_init() {
             # create root disk
             echo -n " and disks "
             vm_rootdisk_var=$(jqr ".vms[\"${VM_NAME}\"].root_disk_var")
-            [[ -r "${!vm_rootdisk_var}" ]] || { echo -e "\nroot disk ${!vm_rootdisk_var} doesn't exist"; return 1; }
+            VM_DISTRO=$(vm_distro "$VM_NAME")
+            if [[ "$VM_DISTRO" == "$OST_IMAGES_DISTRO" ]]; then
+                ROOTDISK_SRC="${!vm_rootdisk_var}"
+            else
+                # OST_IMAGES_HOST_INSTALLED -> host-installed
+                role=$(echo "${vm_rootdisk_var#OST_IMAGES_}" | tr 'A-Z_' 'a-z-')
+                ROOTDISK_SRC="$(ost_image_path "$VM_DISTRO" "$role")"
+            fi
+            [[ -r "${ROOTDISK_SRC}" ]] || { echo -e "\nroot disk ${ROOTDISK_SRC} doesn't exist"; return 1; }
             OST_ROOTDISK="${OST_DEPLOYMENT}/images/${VM_NAME}-root.qcow2"
-            qemu-img create -q -f qcow2 -b ${!vm_rootdisk_var} -F qcow2 $OST_ROOTDISK
-            echo -n "root($(basename ${!vm_rootdisk_var})) "
+            qemu-img create -q -f qcow2 -b ${ROOTDISK_SRC} -F qcow2 $OST_ROOTDISK
+            echo -n "root($(basename ${ROOTDISK_SRC})) "
 
             # export package list
-            pkglist="$(dirname ${!vm_rootdisk_var})/$(basename ${!vm_rootdisk_var} .qcow2).packages"
+            pkglist="$(dirname ${ROOTDISK_SRC})/$(basename ${ROOTDISK_SRC} .qcow2).packages"
             [[ -r "${pkglist}" ]] && cp "${pkglist}" "${OST_REPO_ROOT}/exported-artifacts/package_lists/"
 
             # create additional empty disks
@@ -266,7 +282,6 @@ ost_init() {
             for DISK_DEV in $(jqr ".vms[\"${VM_NAME}\"].disks | keys | join(\" \")"); do
                 disk_template=$(jqr ".vms[\"${VM_NAME}\"].disks[\"${DISK_DEV}\"].template")
                 DISK_SIZE=$(jqr ".vms[\"${VM_NAME}\"].disks[\"${DISK_DEV}\"].size")
-                [[ -r "${!vm_rootdisk_var}" ]] || { echo -e "\nroot disk ${vm_rootdisk_var}(${!vm_rootdisk_var}) doesn't exist"; return 1; }
                 DISK_FILE="$OST_DEPLOYMENT/images/${VM_NAME}-${DISK_DEV}.raw"
                 qemu-img create -q -f raw "${DISK_FILE}" "${DISK_SIZE}"
                 echo -n "${DISK_DEV}(${DISK_SIZE}) "

@@ -2,6 +2,7 @@
    <metadata>
     <ost:ost xmlns:ost="OST:metadata">
       <ost-working-dir comment="@OST_DEPLOYMENT@"/>
+      <ost-distro comment="@VM_DISTRO@"/>
       <ost-deploy-scripts>
         @DEPLOY_SCRIPTS@
       </ost-deploy-scripts>

@@ -267,8 +267,8 @@ def test_list_glance_images(engine_api):
             all_images = glance_domain_service.images_service().list()
         if not all_images:
             raise RuntimeError('No GLANCE images available')
-    except sdk4.Error:
-        raise RuntimeError('GLANCE is not available: client request error')
+    except sdk4.Error as err:
+        raise RuntimeError('GLANCE is not available: client request error') from err
 
 
 @order_by(_TEST_LIST)

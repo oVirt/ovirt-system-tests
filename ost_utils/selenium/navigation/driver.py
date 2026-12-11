@@ -189,8 +189,9 @@ class Driver:
 
     def is_css_selector_displayed(self, selector):
         return self.retry_if_known_issue(
-            lambda: self.is_css_selector_present(selector)
-            and self.find_element(By.CSS_SELECTOR, selector).is_displayed()
+            lambda: (
+                self.is_css_selector_present(selector) and self.find_element(By.CSS_SELECTOR, selector).is_displayed()
+            )
         )
 
     def is_button_enabled(self, text):

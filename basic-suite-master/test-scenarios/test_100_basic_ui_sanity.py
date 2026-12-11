@@ -3,6 +3,7 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 #
 #
+import contextlib
 import logging
 import os
 import time
@@ -565,20 +566,16 @@ def setup_virtual_machines(engine_api):
 
 @pytest.fixture
 def console_file_helper(console_file_full_path, selenium_artifact_full_path):
-    try:
+    with contextlib.suppress(FileNotFoundError):
         os.remove(console_file_full_path)
-    except FileNotFoundError:
-        pass
 
     yield
 
-    try:
+    with contextlib.suppress(FileNotFoundError):
         os.rename(
             console_file_full_path,
             selenium_artifact_full_path('console', 'vv'),
         )
-    except FileNotFoundError:
-        pass
 
 
 def test_virtual_machines(

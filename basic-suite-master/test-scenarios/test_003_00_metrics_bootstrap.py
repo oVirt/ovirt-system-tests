@@ -72,11 +72,7 @@ def configure_metrics(suite_dir, ansible_engine, ansible_hosts):
 def run_log_collector(ansible_engine):
     try:
         ansible_engine.shell(
-            'ovirt-log-collector '
-            '--verbose '
-            '--batch '
-            '--no-hypervisors '
-            '--conf-file=/root/ovirt-log-collector.conf '
+            'ovirt-log-collector --verbose --batch --no-hypervisors --conf-file=/root/ovirt-log-collector.conf '
         )
     except AnsibleExecutionError as e:
         # log collector returns status code == 2 for warnings

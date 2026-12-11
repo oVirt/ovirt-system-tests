@@ -56,14 +56,14 @@ def report_status(func):
         events.add(description=description)
 
     def _create_description(when, self):
-        description = f'{DELIM} OST - {when}: ' f'{self.__class__.__name__} {func.__name__}, '
+        description = f'{DELIM} OST - {when}: {self.__class__.__name__} {func.__name__}, '
         try:
             description += f'status: {self.status}, '
         except AttributeError:
             pass
         except ovirtsdk4.NotFoundError:
             description += 'entity not found, '
-        description += f'jobs: ' f'{joblib.AllJobs(self.system).describe_ill_fated()}'
+        description += f'jobs: {joblib.AllJobs(self.system).describe_ill_fated()}'
         return description
 
     return inner

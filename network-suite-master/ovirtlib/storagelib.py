@@ -19,7 +19,6 @@ class DiskFormat:
 
 
 class StorageType:
-
     CINDER = types.StorageType.CINDER
     FCP = types.StorageType.FCP
     GLANCE = types.StorageType.GLANCE
@@ -31,7 +30,6 @@ class StorageType:
 
 
 class StorageDomainType:
-
     DATA = types.StorageDomainType.DATA
     EXPORT = types.StorageDomainType.EXPORT
     IMAGE = types.StorageDomainType.IMAGE
@@ -40,7 +38,6 @@ class StorageDomainType:
 
 
 class NfsVersion:
-
     AUTO = types.NfsVersion.AUTO
     V3 = types.NfsVersion.V3
     V4 = types.NfsVersion.V4
@@ -86,7 +83,6 @@ class HostStorageData:
 
 
 class StorageDomainStatus:
-
     UNATTACHED = types.StorageDomainStatus.UNATTACHED
     ACTIVE = types.StorageDomainStatus.ACTIVE
     MAINTENANCE = types.StorageDomainStatus.MAINTENANCE
@@ -164,7 +160,7 @@ class StorageDomain(SDKRootEntity):
 
     def __repr__(self):
         return self._execute_without_raising(
-            lambda: (f'<{self.__class__.__name__}| ' f'name:{self.name}, ' f'status:{self.status}, ' f'id:{self.id}>')
+            lambda: f'<{self.__class__.__name__}| name:{self.name}, status:{self.status}, id:{self.id}>'
         )
 
 

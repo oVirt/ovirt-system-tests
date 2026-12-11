@@ -10,7 +10,6 @@ from .WithNotifications import WithNotifications
 
 
 class DashboardView(Displayable, WithBreadcrumbs, WithNotifications):
-
     DASHBOARD_IFRAME_SELECTOR = '//iframe[@src="plugin/ui-extensions/dashboard.html"]'
 
     def __init__(self, ovirt_driver):

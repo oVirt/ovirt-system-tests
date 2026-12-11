@@ -36,9 +36,11 @@ class Grafana(Displayable):
                 '//*[contains(@aria-label, "Data source settings page Alert")]//*[text()="Database Connection OK"]',
             )
             return True
-        except TimeoutException:
-            raise Exception(""""Database Connection OK" string is not present. This may mean that the Grafana
-                   UI has changed, and we can't be sure if the connection is ok""")
+        except TimeoutException as err:
+            raise Exception(
+                """"Database Connection OK" string is not present. This may mean that the Grafana
+                   UI has changed, and we can't be sure if the connection is ok"""
+            ) from err
         return False
 
     def open_dashboard(self, menu, submenu):
@@ -59,18 +61,12 @@ class Grafana(Displayable):
     def is_error_visible(self):
         if self.ovirt_driver.is_xpath_present('//app-notifications-list'):
             notifications = self.ovirt_driver.find_elements(By.XPATH, '//app-notifications-list/*')
-            for notification in notifications:
-                if "Error" in notification.text:
-                    return True
-            return False
+            return any("Error" in notification.text for notification in notifications)
         if self.ovirt_driver.is_xpath_present('//div[@class = "page-alert-list"]'):
             notifications = self.ovirt_driver.find_elements(
                 By.XPATH, '//div[@class = "page-alert-list"]//div[@role = "alert"]'
             )
-            for notification in notifications:
-                if "Error" in notification.text:
-                    return True
-            return False
+            return any("Error" in notification.text for notification in notifications)
 
         LOGGER.warning("Not able to detect error notifications")
         return False
@@ -79,10 +75,10 @@ class Grafana(Displayable):
         find_element = self.ovirt_driver.find_element
         is_breadcrumb_menu_visible = find_element(
             By.XPATH,
-            f'//nav[@aria-label="Search links"]//a[contains(text(), "{menu}")] | ' f'//button[text() = "{menu}"]',
+            f'//nav[@aria-label="Search links"]//a[contains(text(), "{menu}")] | //button[text() = "{menu}"]',
         )
         is_breadcrumb_submenu_visible = find_element(
             By.XPATH,
-            f'//nav[@aria-label="Search links"]//span[text() = "{submenu}"] | ' f'//button[text() = "{submenu}"]',
+            f'//nav[@aria-label="Search links"]//span[text() = "{submenu}"] | //button[text() = "{submenu}"]',
         )
         return is_breadcrumb_menu_visible and is_breadcrumb_submenu_visible

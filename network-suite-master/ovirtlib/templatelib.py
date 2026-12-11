@@ -12,7 +12,6 @@ TEMPLATE_BLANK = 'Blank'
 
 
 class TemplateStatus:
-
     OK = types.TemplateStatus.OK
     ILLEGAL = types.TemplateStatus.ILLEGAL
     LOCKED = types.TemplateStatus.LOCKED

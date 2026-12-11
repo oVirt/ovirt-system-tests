@@ -60,6 +60,27 @@ You can use `--custom-repo` for verifying an oVirt patch:
 * Run the tests, e.g `./ost.sh run basic-suite-master centos9 --custom-repo=https://github.com/oVirt/ovirt-engine/pull/pr_number`
 You can pass this option multiple times to test more than 1 build at once.
 
+### Mixed-distro suites (per-VM `distro`)
+
+A VM entry in a suite's `ost.json` may carry an optional `"distro"` field (e.g. `"centos10"`) to override
+the suite's global distro for that VM only. The matching `<distro>-<role>.qcow2` image must exist in
+`OST_IMAGES_DIR`. This lets a single suite run a mixed EL9/EL10 cluster (see `mixed-suite-master`).
+With no `"distro"` field a VM uses the global distro — single-distro suites are unaffected.
+NOTE: for a VM with a `distro` override the per-distro image path is derived automatically;
+the `OST_IMAGES_<ROLE>` environment overrides only apply to VMs on the suite's global distro.
+
+### Engine upgrade tests (`--upgrade-repo`)
+
+`--upgrade-repo` supplies the *target* engine build for upgrade suites (e.g. `upgrade-suite-master`).
+Unlike `--custom-repo` it is **not** applied at deploy time — the engine deploys stock and the upgrade
+test applies the repo and runs `engine-setup`. It accepts the same values as `--custom-repo` (GitHub PR
+URL, repo URL, or local RPM directory) and can be passed multiple times:
+
+* `./ost.sh run upgrade-suite-master centos9 --upgrade-repo=/path/to/rpmbuild/RPMS`
+
+A local RPM directory needs `repodata/` (GitHub PR artifacts are prepared automatically);
+for a bare rpmbuild output directory run `createrepo_c /path/to/rpmbuild/RPMS` first.
+
 The environment is left running after it finishes so that you can examine or further use the created environment.
 It is necessary to clean the environment up aftery every run with `./ost.sh destroy`.
 It is possible to prevent accidental destroying with `./ost.sh lock Some reason`. If done, `destroy` fails with a message.

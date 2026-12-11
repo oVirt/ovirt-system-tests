@@ -1,0 +1,53 @@
+# Ruff configuration for ovirt-system-tests
+# Replaces flake8 (E/F/W) and complements pylint (which is kept for its
+# inference-based checks; deliberately NOT enabling ruff's PL* pylint-port
+# rules to avoid double-reporting).
+line-length = 119
+target-version = "py39"
+
+# setup_for_ost.sh git-clones the oVirt SDK here (requirements.txt lists
+# ./python-ovirt-engine-sdk4), so it sits untracked in the repo root. Without this
+# exclusion the repo-wide `ruff check .` / `ruff format --check .` that lagofy.sh
+# runs as its lint gate also lints that third-party checkout and aborts every
+# suite before its first test. CI checks out a clean tree, so both see the same.
+exclude = ["python-ovirt-engine-sdk4"]
+
+[lint]
+select = [
+    "E",    # pycodestyle errors (E203 is excluded by default, matching old flake8 config)
+    "W",    # pycodestyle warnings
+    "F",    # pyflakes
+    "I",    # isort (import sorting)
+    "UP",   # pyupgrade
+    "B",    # flake8-bugbear (real bug patterns)
+    "SIM",  # flake8-simplify
+    "S",    # bandit-style security checks
+]
+ignore = [
+    "E501",  # handled per old flake8 max-line-length=119; keep line-length above instead
+    "E741",  # ambiguous variable names are common in test scenarios
+    # --- bandit (S) rules that are noise for an OST test-suite repo ---
+    "S101",  # asserts: normal in test suites and ost_utils internal checks
+    "S105", "S106", "S107",  # hardcoded dummy passwords (test credentials only)
+    "S108",  # temp files: OST artifacts by design
+    "S110",  # try-except-pass: tolerated in polling helpers
+    "S202",  # tarfile extraction of OST-generated archives
+    "S311",  # random: used for test data, not crypto
+    "S314",  # XML parsing of libvirt/engine output we generate
+    "S501",  # verify=False: self-signed engine certs, deliberate
+    "S507",  # ssh host key check disabled against lab hosts
+    "S603", "S604", "S607",  # subprocess: internal tooling (virsh, ssh, engine)
+]
+
+[lint.per-file-ignores]
+# Test scenarios legitimately use asserts, hardcoded passwords (dummy), temp files,
+# and raw SQL against the lab engine DB
+"*/test-scenarios/*" = ["S101", "S105", "S106", "S107", "S108", "S608"]
+"ost_utils/**/test_*.py" = ["S101", "S105", "S106", "S107", "S108"]
+# ost_utils contains the suites' shared helpers; keep bandit noise low there
+"ost_utils/**" = ["S608", "S603", "S607"]
+
+# Formatter: replaces black (which ran with: -l 119 -t py39 -S)
+# (line-length and target-version are set at the top level)
+[format]
+quote-style = "preserve"   # black -S (skip string normalization)

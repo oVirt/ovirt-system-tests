@@ -17,72 +17,85 @@ class Grafana(Displayable):
         super().__init__(ovirt_driver)
 
     def is_displayed(self):
-        return self.ovirt_driver.find_element(
-            By.XPATH,
-            '//h1[text()="Welcome to Grafana"] | //span[text()="Welcome to Grafana"]',
-        ).is_displayed()
+        # The Grafana login page shows the same "Welcome to Grafana" heading, so
+        # the login form must be absent for Grafana to count as logged in.
+        if self.ovirt_driver.is_xpath_displayed(
+            '//input[@id="username"] | //input[@data-testid="data-testid Username input field"]'
+        ):
+            return False
+        return self._is_any_element_displayed(
+            '//h1[text()="Welcome to Grafana"] | //span[text()="Welcome to Grafana"] | '
+            '//*[@data-testid="data-testid navigation mega-menu"] | //nav[@aria-label="Search links"]'
+        )
 
     def get_displayable_name(self):
         return 'Grafana'
 
     def db_connection(self):
-        self.ovirt_driver.xpath_wait_and_click('Open oVirt DWH Datasource', '//*[text()="oVirt DWH"]')
+        self.ovirt_driver.xpath_wait_and_click('Open oVirt DWH Datasource', '//*[normalize-space()="oVirt DWH"]')
         self.ovirt_driver.xpath_wait_and_click('Save & Test button', '//*[@type="submit"]')
-        # make sure that after clicking Save & Test button, "Database Connection OK" is popping up
         try:
             self.ovirt_driver.wait_until(
                 '"Database Connection OK" string is present',
                 self.ovirt_driver.is_xpath_present,
-                '//*[contains(@aria-label, "Data source settings page Alert")]//*[text()="Database Connection OK"]',
+                '//*[normalize-space()="Database Connection OK"]',
             )
             return True
         except TimeoutException:
-            raise Exception(""""Database Connection OK" string is not present. This may mean that the Grafana
-                   UI has changed, and we can't be sure if the connection is ok""")
-        return False
+            raise AssertionError(
+                '"Database Connection OK" string is not present after testing the datasource'
+            ) from None
 
-    def open_dashboard(self, menu, submenu):
-        LOGGER.debug('Open dashboard ' + menu + '/' + submenu)
-        self.ovirt_driver.xpath_wait_and_click('Grafana logo button', '//*[@alt="Grafana"]')
-        if self.ovirt_driver.is_xpath_displayed('//button/span[text()="Discard"]'):
-            LOGGER.debug('Confirmation dialog "Unsaved changes" displayed')
-            self.ovirt_driver.xpath_click('//button/span[text()="Discard"]')
-        self.ovirt_driver.xpath_wait_and_click(
-            'Home button',
-            '//nav[@aria-label="Search links"]//span[text() = "Home"] | //button[normalize-space()="Home"]',
+    def open_dashboard(self, dashboard_url, title):
+        LOGGER.debug('Open dashboard %s', title)
+        self.ovirt_driver.get(dashboard_url)
+        self.ovirt_driver.wait_until('Dashboard title visible', self._is_dashboard_title_visible, title)
+
+    def wait_for_panel(self, title):
+        xpath = f'//*[@data-testid="data-testid Panel header {title}"] | //*[@data-testid="Panel header {title}"]'
+        # Some panels only render after nested scroll containers reach the bottom.
+        self.ovirt_driver.execute_script(
+            'document.querySelectorAll(".scrollbar-view").forEach(e => e.scrollTop = e.scrollHeight);'
         )
-        self.ovirt_driver.xpath_wait_and_click(menu, f'//*[text() = "{menu}"]')
-        self.ovirt_driver.xpath_wait_and_click(submenu, f'//*[text() = "{submenu}"]')
+        elements = self.ovirt_driver.find_elements(By.XPATH, xpath)
+        if elements:
+            self.ovirt_driver.execute_script('arguments[0].scrollIntoView({block: "center"});', elements[0])
+        self.ovirt_driver.wait_until(
+            f'Panel {title} visible',
+            self.ovirt_driver.is_xpath_displayed,
+            xpath,
+        )
 
-        self.ovirt_driver.wait_until('Breadcrumbs visible', self._is_breadcrumbs_visible, menu, submenu)
+    def get_error_messages(self):
+        error_elements = self.ovirt_driver.find_elements(
+            By.XPATH,
+            '//*[@role="alert"] | //app-notifications-list/* | '
+            '//*[@data-testid="Panel data error message"] | '
+            '//*[contains(@class, "panel-error")] | '
+            '//*[contains(text(), "Panel plugin not found") or contains(text(), "Plugin not found") or '
+            'contains(text(), "Plugin not installed")]',
+        )
+        messages = []
+        for element in error_elements:
+            if not element.is_displayed():
+                continue
+            message = element.text.strip()
+            if (
+                message
+                and any(marker in message.lower() for marker in ('error', 'failed', 'not found', 'not installed'))
+                and message not in messages
+            ):
+                messages.append(message)
+        return messages
 
     def is_error_visible(self):
-        if self.ovirt_driver.is_xpath_present('//app-notifications-list'):
-            notifications = self.ovirt_driver.find_elements(By.XPATH, '//app-notifications-list/*')
-            for notification in notifications:
-                if "Error" in notification.text:
-                    return True
-            return False
-        if self.ovirt_driver.is_xpath_present('//div[@class = "page-alert-list"]'):
-            notifications = self.ovirt_driver.find_elements(
-                By.XPATH, '//div[@class = "page-alert-list"]//div[@role = "alert"]'
-            )
-            for notification in notifications:
-                if "Error" in notification.text:
-                    return True
-            return False
+        return bool(self.get_error_messages())
 
-        LOGGER.warning("Not able to detect error notifications")
-        return False
+    def _is_dashboard_title_visible(self, title):
+        return self._is_any_element_displayed(
+            f'//h1[normalize-space()="{title}"] | //button[normalize-space()="{title}"] | '
+            f'//*[@data-testid="data-testid {title} breadcrumb"]'
+        )
 
-    def _is_breadcrumbs_visible(self, menu, submenu):
-        find_element = self.ovirt_driver.find_element
-        is_breadcrumb_menu_visible = find_element(
-            By.XPATH,
-            f'//nav[@aria-label="Search links"]//a[contains(text(), "{menu}")] | ' f'//button[text() = "{menu}"]',
-        )
-        is_breadcrumb_submenu_visible = find_element(
-            By.XPATH,
-            f'//nav[@aria-label="Search links"]//span[text() = "{submenu}"] | ' f'//button[text() = "{submenu}"]',
-        )
-        return is_breadcrumb_menu_visible and is_breadcrumb_submenu_visible
+    def _is_any_element_displayed(self, xpath):
+        return any(element.is_displayed() for element in self.ovirt_driver.find_elements(By.XPATH, xpath))

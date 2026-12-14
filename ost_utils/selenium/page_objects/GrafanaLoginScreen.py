@@ -13,7 +13,7 @@ LOGGER = logging.getLogger(__name__)
 
 class GrafanaLoginScreen(Displayable):
 
-    OAUTH_XPATH = '//*[@href="login/generic_oauth"]'
+    OAUTH_XPATH = '//a[contains(@href, "login/generic_oauth")]'
 
     def __init__(self, ovirt_driver):
         super().__init__(ovirt_driver)

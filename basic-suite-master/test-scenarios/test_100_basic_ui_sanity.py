@@ -768,7 +768,6 @@ def test_dashboard(ovirt_driver):
     assert dashboard.events_count() > 0
 
 
-@pytest.mark.xfail(reason='Grafana update broke the test', strict=True)
 def test_grafana(
     ovirt_driver,
     save_screenshot,
@@ -776,10 +775,12 @@ def test_grafana(
     engine_password,
     engine_webadmin_url,
     engine_fqdn,
+    user_login,
 ):
-    # Instead of marking for xfail, skip the test, this to save time on CI, as the test is currently broken
-    pytest.skip('Auhentication with Grafana has been changed, this test needs to be updated.')
-
+    # Drop the webadmin session (cookie path matches the current page) so the
+    # welcome screen is shown; the Keycloak SSO cookie on /ovirt-engine-auth is
+    # not affected and may complete the Grafana OAuth flow without a login form.
+    ovirt_driver.delete_all_cookies()
     ovirt_driver.get(engine_webadmin_url)
 
     welcome_screen = WelcomeScreen(ovirt_driver)
@@ -791,19 +792,58 @@ def test_grafana(
     save_screenshot('grafana-login')
     grafana_login.use_ovirt_engine_auth()
 
+    # A valid Keycloak SSO session (left over from earlier UI tests) completes
+    # the OAuth flow without ever showing the login form.
     grafana = Grafana(ovirt_driver)
+    ovirt_driver.wait_until(
+        'Wait until Login screen or Grafana is displayed failed',
+        lambda: ovirt_driver.is_xpath_displayed('//input[@id="username"]') or grafana.is_displayed(),
+    )
+    if ovirt_driver.is_xpath_displayed('//input[@id="username"]'):
+        user_login(engine_username, engine_password)
+
     grafana.wait_for_displayed()
     save_screenshot('grafana')
 
-    # navigate directly to Grafana Configuration/Data Sources page
+    # The legacy route redirects to Connections on both Grafana 10 and 12.
     ovirt_driver.get(f'https://{engine_fqdn}/ovirt-engine-grafana/datasources')
     assert grafana.db_connection()
     save_screenshot('grafana-datasource-connection')
 
-    grafana.open_dashboard('oVirt Executive Dashboards', '02 Data Center Dashboard')
-    assert not grafana.is_error_visible()
-    save_screenshot('grafana-dashboard-1')
-
-    grafana.open_dashboard('oVirt Inventory Dashboards', '02 Hosts Inventory Dashboard')
-    assert not grafana.is_error_visible()
-    save_screenshot('grafana-dashboard-2')
+    # Stable dashboard URLs avoid version-specific home and navigation menu layouts.
+    dashboard_checks = (
+        (
+            'executive',
+            'DatacenterDashboard',
+            '02 Data Center Dashboard',
+            (
+                'Data Center Host CPU Usage (EX02-2)',
+                'Data Center Summary of Cluster Host Resource Usage (EX02-9)',
+            ),
+        ),
+        (
+            'inventory',
+            'InventoryDashboard',
+            '01 Inventory Dashboard',
+            ('Data Center Inventory (IN01-1)',),
+        ),
+        (
+            'trend',
+            'HostsTrendDashboard',
+            '02 Hosts Trend Dashboard',
+            ('Hosts Memory Size (over time) (TR02-1)',),
+        ),
+        (
+            'service-level',
+            'UptimeDashboard',
+            '01 Uptime Dashboard',
+            ('Unplanned Downtime (SL01-1)',),
+        ),
+    )
+    for family, uid, title, panel_titles in dashboard_checks:
+        grafana.open_dashboard(f'https://{engine_fqdn}/ovirt-engine-grafana/d/{uid}', title)
+        for panel_title in panel_titles:
+            grafana.wait_for_panel(panel_title)
+        errors = grafana.get_error_messages()
+        assert not errors, f'{title}: {errors}'
+        save_screenshot(f'grafana-dashboard-{family}')

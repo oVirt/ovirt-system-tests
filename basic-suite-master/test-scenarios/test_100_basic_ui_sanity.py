@@ -777,7 +777,9 @@ def test_grafana(
     engine_fqdn,
     user_login,
 ):
-    # Force the OAuth flow through Keycloak even when an earlier UI test left a session behind.
+    # Drop the webadmin session (cookie path matches the current page) so the
+    # welcome screen is shown; the Keycloak SSO cookie on /ovirt-engine-auth is
+    # not affected and may complete the Grafana OAuth flow without a login form.
     ovirt_driver.delete_all_cookies()
     ovirt_driver.get(engine_webadmin_url)
 
@@ -789,9 +791,17 @@ def test_grafana(
     grafana_login.wait_for_displayed()
     save_screenshot('grafana-login')
     grafana_login.use_ovirt_engine_auth()
-    user_login(engine_username, engine_password)
 
+    # A valid Keycloak SSO session (left over from earlier UI tests) completes
+    # the OAuth flow without ever showing the login form.
     grafana = Grafana(ovirt_driver)
+    ovirt_driver.wait_until(
+        'Wait until Login screen or Grafana is displayed failed',
+        lambda: ovirt_driver.is_xpath_displayed('//input[@id="username"]') or grafana.is_displayed(),
+    )
+    if ovirt_driver.is_xpath_displayed('//input[@id="username"]'):
+        user_login(engine_username, engine_password)
+
     grafana.wait_for_displayed()
     save_screenshot('grafana')
 

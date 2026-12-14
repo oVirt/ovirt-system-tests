@@ -17,6 +17,12 @@ class Grafana(Displayable):
         super().__init__(ovirt_driver)
 
     def is_displayed(self):
+        # The Grafana login page shows the same "Welcome to Grafana" heading, so
+        # the login form must be absent for Grafana to count as logged in.
+        if self.ovirt_driver.is_xpath_displayed(
+            '//input[@id="username"] | //input[@data-testid="data-testid Username input field"]'
+        ):
+            return False
         return self._is_any_element_displayed(
             '//h1[text()="Welcome to Grafana"] | //span[text()="Welcome to Grafana"] | '
             '//*[@data-testid="data-testid navigation mega-menu"] | //nav[@aria-label="Search links"]'

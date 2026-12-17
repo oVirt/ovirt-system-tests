@@ -104,13 +104,19 @@ def selenium_browser(
     selenium_url,
     selenium_screen_height,
     selenium_screen_width,
+    ost_images_distro,
+    engine_fqdn,
+    engine_ip,
 ):
     ansible_storage.shell(f"mkdir -m 777 -p {selenium_remote_artifacts_dir}")
+    network_backend = "slirp4netns:enable_ipv6=true" if ost_images_distro in ("centos9", "almalinux9") else "bridge"
+    engine_host = f" --add-host {engine_fqdn}:{engine_ip}"
     container_id = ansible_storage.shell(
         "podman run -d"
         f" -p {selenium_port}:{selenium_port}"
         "  -p 7900:7900"
-        "  --network=slirp4netns:enable_ipv6=true"
+        f"  --network={network_backend}"
+        f"{engine_host}"
         "  --shm-size=1500m"
         f" -v {selenium_remote_artifacts_dir}/:/export:z"
         f" -e SCREEN_WIDTH={selenium_screen_width}"

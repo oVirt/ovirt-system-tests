@@ -60,6 +60,10 @@ You can use `--custom-repo` for verifying an oVirt patch:
 * Run the tests, e.g `./ost.sh run basic-suite-master centos9 --custom-repo=https://github.com/oVirt/ovirt-engine/pull/pr_number`
 You can pass this option multiple times to test more than 1 build at once.
 
+Before deployment, the VMs are updated from the distro repositories, so the suite
+tests current packages rather than the versions baked into the ost-images. Use
+`--no-package-update` to skip this update and test the images as shipped.
+
 ### Mixed-distro suites (per-VM `distro`)
 
 A VM entry in a suite's `ost.json` may carry an optional `"distro"` field (e.g. `"centos10"`) to override

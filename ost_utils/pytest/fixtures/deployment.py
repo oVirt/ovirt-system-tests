@@ -139,6 +139,18 @@ def deploy(
             ssh_key_file,
         )
 
+    # update packages from distro repos, unless requested otherwise
+    if not request.config.getoption('--no-package-update'):
+        LOGGER.info("Updating packages from default repositories")
+        ansible_all.shell(
+            'dnf upgrade -y --disableplugin versionlock '
+            '-x ovirt-release-master,ovirt-release-master-tested,'
+            'ovirt-engine-appliance,rhvm-appliance,'
+            'ovirt-node-ng-image-update,'
+            'redhat-virtualization-host-image-update,'
+            'ovirt-release-host-node'
+        )
+
     # disable all repos
     LOGGER.info("Disable default repositories")
     package_mgmt.disable_all_repos(ansible_all, vm_name='all VMs')

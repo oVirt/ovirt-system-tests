@@ -19,6 +19,11 @@ def pytest_addoption(parser):
     # Target engine build for upgrade tests. Unlike --custom-repo, not applied at deploy;
     # the upgrade test applies it and runs engine-setup.
     parser.addoption('--upgrade-repo', action='append')
+    parser.addoption(
+        '--no-package-update',
+        action='store_true',
+        help='Do not update packages from the distro repositories before running the tests',
+    )
 
 
 def pytest_collection_modifyitems(session, config, items):

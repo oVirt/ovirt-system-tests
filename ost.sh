@@ -6,6 +6,7 @@ $0 command [arguments]
 
 run [-4|-6] [--ost-coverage] <suite> <distro> [--custom-repo=url] [--upgrade-repo=url] [<pytest args>...]
     initializes the workspace with preinstalled distro ost-images, launches VMs and runs the whole suite
+    VMs are updated from the distro repositories before deployment, skip with --no-package-update
     add extra repos with --custom-repo=url
     supply a target engine build for upgrade suites with --upgrade-repo=url
     skip check that extra repo is actually used with --skip-custom-repos-check

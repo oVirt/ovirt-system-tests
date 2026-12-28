@@ -13,6 +13,7 @@ from selenium.common.exceptions import (
 )
 from selenium.webdriver.common.action_chains import ActionChains
 from selenium.webdriver.common.by import By
+from selenium.webdriver.remote.command import Command
 from selenium.webdriver.remote.webdriver import WebDriver
 from selenium.webdriver.remote.webelement import WebElement
 from selenium.webdriver.support.ui import WebDriverWait
@@ -144,7 +145,12 @@ class Driver:
 
     def save_log(self, path, type):
         with open(path, "w", encoding='utf-8') as text_file:
-            logs = self.__driver.get_log(type)
+            # get_log was removed from the remote driver in 4.32; the wire command isn't
+            try:
+                logs = self.__driver.execute(Command.GET_LOG, {'type': type})['value']
+            except WebDriverException:
+                text_file.write(f'Log type {type} is not supported for this browser')
+                return
             if logs:
                 text_file.writelines(f'{entry}\n\n' for entry in logs)
             else:

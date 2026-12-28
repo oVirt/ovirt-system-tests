@@ -4,7 +4,7 @@ ansible-runner
 pytest
 # basic suite deps
 requests
-selenium==4.4.3
+selenium==4.55.0
 # network suite deps
 # TODO Use pip version once released openstacksdk>=0.62.0
 git+https://github.com/openstack/openstacksdk.git@44c5515

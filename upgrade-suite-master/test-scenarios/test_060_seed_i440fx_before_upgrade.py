@@ -12,9 +12,11 @@
 
 import logging
 
+import pytest
 from ovirtsdk4 import types
 
 from ost_utils import assert_utils
+from ost_utils import upgrade_i440fx_utils as i440fx_utils
 from ost_utils.engine_utils import engine_sql
 from ost_utils.pytest import order_by
 
@@ -23,7 +25,7 @@ LOGGER = logging.getLogger(__name__)
 CIRROS_TEMPLATE = 'cirros_template'
 RUNNING_VM = 'upgrade_i440fx_running'
 DOWN_VM = 'upgrade_i440fx_down'
-PRESTATE_FILE = '/var/tmp/ost_pre_upgrade_cluster_em.txt'
+PRESTATE_FILE = i440fx_utils.PRESTATE_FILE
 
 MB = 2**20
 
@@ -32,6 +34,17 @@ _TEST_LIST = [
     'test_seed_down_i440fx_vm',
     'test_record_pre_upgrade_state',
 ]
+
+
+# ---- baseline guard ---------------------------------------------------------
+
+
+@pytest.fixture(autouse=True, scope='module')
+def _skip_if_baseline_ineligible(ansible_engine):
+    """Skip the whole seed module when the baseline schema is already at or past the
+    migration version: the migration cannot be exercised then, and seeding VMs would
+    only set up test_062 to assert against a baseline it never had."""
+    i440fx_utils.require_older_baseline(ansible_engine)
 
 
 # ---- helpers ---------------------------------------------------------------

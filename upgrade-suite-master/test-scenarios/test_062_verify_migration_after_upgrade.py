@@ -12,6 +12,7 @@ import pytest
 from ovirtsdk4 import types
 
 from ost_utils import test_utils
+from ost_utils import upgrade_i440fx_utils as i440fx_utils
 from ost_utils.engine_utils import engine_sql
 from ost_utils.pytest import order_by
 
@@ -19,7 +20,7 @@ LOGGER = logging.getLogger(__name__)
 
 RUNNING_VM = 'upgrade_i440fx_running'
 DOWN_VM = 'upgrade_i440fx_down'
-PRESTATE_FILE = '/var/tmp/ost_pre_upgrade_cluster_em.txt'
+PRESTATE_FILE = i440fx_utils.PRESTATE_FILE
 
 _TEST_LIST = [
     'test_running_i440fx_vm_pinned',
@@ -44,6 +45,7 @@ def _pre_cluster_em(ansible_engine):
 @order_by(_TEST_LIST)
 def test_running_i440fx_vm_pinned(engine_api, ansible_engine):
     """A running i440fx VM gets custom_emulated_machine pinned from its vm_dynamic.emulated_machine."""
+    _pre_cluster_em(ansible_engine)  # also skips this test when seeding was skipped
     custom = engine_sql(ansible_engine, f"select custom_emulated_machine from vm_static where vm_name='{RUNNING_VM}'")
     LOGGER.info('running VM %s post-upgrade custom_emulated_machine=%r', RUNNING_VM, custom)
     assert 'i440fx' in custom, f'running i440fx VM should be pinned to an i440fx machine, got {custom!r}'

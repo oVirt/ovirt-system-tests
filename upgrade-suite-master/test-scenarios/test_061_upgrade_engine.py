@@ -12,16 +12,13 @@ import logging
 import pytest
 
 from ost_utils import assert_utils
+from ost_utils import upgrade_i440fx_utils as i440fx_utils
 from ost_utils.deployment_utils import package_mgmt
 from ost_utils.pytest import order_by
 
 LOGGER = logging.getLogger(__name__)
 
-# dbscripts/upgrade/ script that pins pre-existing i440fx VMs and normalises the
-# cluster default on upgrade. Number must match the engine build under test
-# (ovirt-engine!83 currently ships 04_05_0370); the schema_version prefix is
-# derived from it below, so renaming here is all that is needed.
-MIGRATION_SCRIPT = '04_05_0370_migrate_i440fx_vms_and_cluster_defaults.sql'
+MIGRATION_SCRIPT = i440fx_utils.MIGRATION_SCRIPT
 DBSCRIPTS_DIR = '/usr/share/ovirt-engine/dbscripts/upgrade'
 
 _TEST_LIST = ['test_upgrade_engine']
@@ -32,6 +29,8 @@ def test_upgrade_engine(request, ansible_engine, working_dir, ost_images_distro)
     upgrade_repos = request.config.getoption('--upgrade-repo')
     if not upgrade_repos:
         pytest.skip('engine-upgrade suite needs --upgrade-repo=<target engine RPMs>')
+
+    i440fx_utils.require_older_baseline(ansible_engine)
 
     engine_rpm_before = ansible_engine.shell('rpm -q ovirt-engine')["stdout"].strip()
     LOGGER.info('engine before upgrade: %s', engine_rpm_before)
@@ -71,7 +70,7 @@ def test_upgrade_engine(request, ansible_engine, working_dir, ost_images_distro)
     # silently returning empty output; string literals use single quotes
     # ("..." is identifier quoting in Postgres, not string quoting)
     # '04_05_0370_....sql' -> '04050370'
-    script_version = ''.join(MIGRATION_SCRIPT.split('_', 3)[:3])
+    script_version = i440fx_utils.MIGRATION_VERSION
     max_version = ansible_engine.shell(
         'sudo -u postgres psql -v ON_ERROR_STOP=1 -d engine -tAc "select max(version) from schema_version"'
     )["stdout"].strip()

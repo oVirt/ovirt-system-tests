@@ -770,19 +770,17 @@ def test_grafana(
     save_screenshot,
     engine_username,
     engine_password,
-    engine_webadmin_url,
     engine_fqdn,
     user_login,
 ):
-    # Drop the webadmin session (cookie path matches the current page) so the
-    # welcome screen is shown; the Keycloak SSO cookie on /ovirt-engine-auth is
-    # not affected and may complete the Grafana OAuth flow without a login form.
-    ovirt_driver.delete_all_cookies()
-    ovirt_driver.get(engine_webadmin_url)
-
-    welcome_screen = WelcomeScreen(ovirt_driver)
-    welcome_screen.wait_for_displayed()
-    welcome_screen.open_monitoring_portal()
+    # Navigate straight to the Grafana portal: the monitoring-portal link on the
+    # welcome screen is not reliably reachable - with current chromedriver
+    # versions a Keycloak SSO session survives delete_all_cookies and silently
+    # re-authenticates the webadmin, so the welcome screen may never appear.
+    # Grafana shows its login screen with the oVirt Engine Auth entry point
+    # either way; a valid Keycloak SSO session completes the OAuth flow without
+    # ever showing the login form.
+    ovirt_driver.get(f'https://{engine_fqdn}/ovirt-engine-grafana/')
 
     grafana_login = GrafanaLoginScreen(ovirt_driver)
     grafana_login.wait_for_displayed()

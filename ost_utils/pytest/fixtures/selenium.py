@@ -166,10 +166,11 @@ def selenium_video_recorder(
         dest=selenium_artifacts_dir,
         flat=True,
     )
-    res = ansible_storage.shell(f"podman logs {container_id}")
-
-    with open(f"{selenium_artifacts_dir}/podman-video-{selenium_browser}.log", "w", encoding="utf-8") as log_file:
-        log_file.write(res["stdout"])
+    # Fetch the logs via a remote file rather than the shell result:
+    # ansible-runner returns an empty res for very large command outputs
+    remote_log_path = f"{selenium_remote_artifacts_dir}/podman-video-{selenium_browser}.log"
+    ansible_storage.shell(f"podman logs {container_id} > {remote_log_path}")
+    ansible_storage.fetch(src=remote_log_path, dest=f"{selenium_artifacts_dir}/", flat=True)
 
 
 @pytest.fixture(scope="session")

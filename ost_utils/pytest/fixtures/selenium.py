@@ -113,6 +113,9 @@ def selenium_browser(
     engine_host = f" --add-host {engine_fqdn}:{engine_ip}"
     container_id = ansible_storage.shell(
         "podman run -d"
+        # always pull, so a repushed :latest image is actually used
+        # instead of a stale locally cached one
+        " --pull=always"
         f" -p {selenium_port}:{selenium_port}"
         "  -p 7900:7900"
         f"  --network={network_backend}"
@@ -146,6 +149,8 @@ def selenium_video_recorder(
 ):
     container_id = ansible_storage.shell(
         "podman run -d"
+        # keep the recorder in lockstep with the repulled browser image
+        " --pull=always"
         f" -v {selenium_remote_artifacts_dir}/:/videos:z"
         f" -e DISPLAY_CONTAINER_NAME={selenium_browser[:12]}"
         f" -e FILE_NAME=video-{selenium_browser_name}.mp4"

@@ -149,12 +149,17 @@ jobs:
           cat md-report.ini >> pytest.ini
           export GITHUB_TOKEN=${{ secrets.GITHUB_TOKEN }}
 
+          REPO_OPTION="--custom-repo"
+          if [ "$SUITE" = "upgrade-suite-master" ]; then
+            REPO_OPTION="--upgrade-repo"
+          fi
+
           if [ -n "$PR_URL" ]; then
             if [[ "$PR_URL" == *","* ]]; then
               PR_URL=$(echo "$PR_URL" | sed 's/ //g')
-              PR_URL=$(echo "$PR_URL" | sed 's/,/ --custom-repo /g')
+              PR_URL=$(echo "$PR_URL" | sed "s/,/ $REPO_OPTION /g")
             fi
-            PR_URL="--custom-repo $PR_URL"
+            PR_URL="$REPO_OPTION $PR_URL"
           fi
           
           /usr/bin/bash ost.sh run $SUITE ${{ matrix.distro }} $PR_URL

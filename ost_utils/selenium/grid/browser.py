@@ -14,8 +14,6 @@ def firefox_options():
     options = webdriver.FirefoxOptions()
     options.set_capability('browserName', 'firefox')
     options.set_capability('acceptInsecureCerts', True)
-    # https://bugzilla.mozilla.org/show_bug.cgi?id=1538486
-    options.set_capability('moz:useNonSpecCompliantPointerOrigin', True)
 
     options.set_preference('devtools.console.stdout.content', True)
     options.set_preference("browser.download.folderList", 2)

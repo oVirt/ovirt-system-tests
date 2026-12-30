@@ -114,5 +114,16 @@ class WebAdminLeftMenu(Displayable):
         submenu_element.click()
 
     def _submenu_is_displayed(self, menu_element, submenu_element):
-        self.ovirt_driver.create_action_chains().move_to_element(menu_element).perform()
+        if submenu_element.is_displayed():
+            return True
+        # The flyout opens on hover, but moving the pointer to the very same
+        # spot again does not dispatch a new mousemove, so the hover is not
+        # re-triggered (the initial one can get swallowed, e.g. by a page
+        # refresh re-render). Wiggle the pointer within the element to
+        # generate real movement on every poll.
+        actions = self.ovirt_driver.create_action_chains()
+        actions.move_to_element(menu_element)
+        actions.move_by_offset(5, 2)
+        actions.move_by_offset(-5, -2)
+        actions.perform()
         return submenu_element.is_displayed()

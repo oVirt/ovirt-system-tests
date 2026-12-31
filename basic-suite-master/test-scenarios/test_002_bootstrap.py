@@ -961,9 +961,7 @@ def test_get_host_numa_nodes(hosts_service, ost_dc_name):
 
 
 @order_by(_TEST_LIST)
-def test_check_update_host(engine_api, hosts_service, ost_dc_name, is_node_suite):
-    if is_node_suite:
-        pytest.skip('Skip test_check_update_host on node suites - done later')
+def test_check_update_host(engine_api, hosts_service, ost_dc_name):
     engine = engine_api.system_service()
     host_service = host_utils.random_up_host_service(hosts_service, ost_dc_name)
     with engine_utils.wait_for_event(engine, [884, 885]):
@@ -1104,7 +1102,7 @@ def test_verify_notifier(ansible_engine, ost_dc_name):
 
 
 @order_by(_TEST_LIST)
-def test_verify_engine_backup(ansible_engine, engine_api, engine_fqdn, engine_download, ost_dc_name, is_node_suite):
+def test_verify_engine_backup(ansible_engine, engine_api, engine_fqdn, engine_download, ost_dc_name):
     ansible_engine.file(path='/var/log/ost-engine-backup', state='directory', mode='0755')
 
     engine = engine_api.system_service()
@@ -1124,7 +1122,7 @@ def test_verify_engine_backup(ansible_engine, engine_api, engine_fqdn, engine_do
         '--log=/var/log/ost-engine-backup/verify-log.txt'
     )
 
-    if ost_dc_name != engine_object_names.TEST_DC_NAME or is_node_suite:
+    if ost_dc_name != engine_object_names.TEST_DC_NAME:
         # TODO: If/when we decide to test this in HE, we should:
         # 1. Make sure things are generally stable (this applies also to non-HE)
         # 2. Enter global maintenance

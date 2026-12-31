@@ -16,12 +16,6 @@ EOF
     systemctl enable --now coredump-kill
 }
 
-# Only on ovirt-node
-if [[ $(which nodectl) ]]; then
-    nodectl check
-    echo 3 > /proc/sys/vm/drop_caches
-fi
-
 # Set up hugepages
 HUGEPAGES=3
 for node in /sys/devices/system/node/node*; do

@@ -28,7 +28,6 @@ pytest_plugins = [
     "ost_utils.pytest.fixtures.he",
     "ost_utils.pytest.fixtures.keycloak",
     "ost_utils.pytest.fixtures.network",
-    "ost_utils.pytest.fixtures.node",
     "ost_utils.pytest.fixtures.sdk",
     "ost_utils.pytest.fixtures.selenium",
     "ost_utils.pytest.fixtures.storage",

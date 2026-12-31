@@ -145,10 +145,7 @@ def deploy(
         ansible_all.shell(
             'dnf upgrade -y --disableplugin versionlock '
             '-x ovirt-release-master,ovirt-release-master-tested,'
-            'ovirt-engine-appliance,rhvm-appliance,'
-            'ovirt-node-ng-image-update,'
-            'redhat-virtualization-host-image-update,'
-            'ovirt-release-host-node'
+            'ovirt-engine-appliance,rhvm-appliance'
         )
 
     # disable all repos
@@ -175,10 +172,7 @@ def deploy(
             ansible_group.shell(
                 'dnf upgrade --nogpgcheck -y --disableplugin versionlock '
                 '-x ovirt-release-master,ovirt-release-master-tested,'
-                'ovirt-engine-appliance,rhvm-appliance,'
-                'ovirt-node-ng-image-update,'
-                'redhat-virtualization-host-image-update,'
-                'ovirt-release-host-node'
+                'ovirt-engine-appliance,rhvm-appliance'
             )
         # check if packages from custom repos were used
         if (
